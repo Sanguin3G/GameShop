@@ -1,22 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Accounts')}"></head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: shell('Accounts', 'accounts', ~{::main})}">
 <body>
-<th:block th:replace="~{layout :: header}"></th:block>
-
-<main class="page-shell container py-5">
-    <div class="section-heading">
-        <div class="eyebrow">Shop admin</div>
-        <h1>Accounts</h1>
-        <p>You can't change your own role or remove your own account.</p>
+<main>
+    <div class="admin-head">
+        <div>
+            <h1>Accounts</h1>
+            <p>You can't change your own role or remove your own account.</p>
+        </div>
     </div>
 
-    <div class="paper-panel table-responsive">
+    <section class="panel p-0 table-responsive">
         <table class="table table-striped mb-0">
-            <thead><tr><th>Username</th><th>Joined</th><th>Role</th><th></th></tr></thead>
+            <thead><tr><th class="ps-3">Username</th><th>Joined</th><th>Role</th><th></th></tr></thead>
             <tbody>
             <tr th:each="a : ${accounts}" th:with="me=${a.username.equalsIgnoreCase(#authentication.name)}">
-                <td>
+                <td class="ps-3">
                     <span th:text="${a.username}">user</span>
                     <span class="badge text-bg-secondary ms-1" th:if="${me}">you</span>
                 </td>
@@ -39,9 +38,7 @@
             </tr>
             </tbody>
         </table>
-    </div>
+    </section>
 </main>
-
-<th:block th:replace="~{layout :: footer}"></th:block>
 </body>
 </html>

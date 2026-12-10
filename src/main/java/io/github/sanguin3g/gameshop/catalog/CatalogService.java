@@ -58,6 +58,10 @@ public class CatalogService {
         return products.findByStockLessThanEqualOrderByStockAscNameAsc(LOW_STOCK_THRESHOLD);
     }
 
+    public List<Product> staffPicks() {
+        return products.findByStaffPickTrueOrderByRatingDescNameAsc();
+    }
+
     public List<Product> topRated() {
         return products.findTop8ByOrderByRatingDescNameAsc();
     }
@@ -65,7 +69,8 @@ public class CatalogService {
     @Transactional
     public Product create(ProductForm form) {
         Product product = new Product(form.name(), form.imageUrl(), form.price(), form.description(),
-                category(form.categoryId()), form.releaseDate(), form.rating(), form.stock());
+                category(form.categoryId()), form.releaseDate(), form.rating(), form.stock(),
+                form.isStaffPickChecked(), form.steamAppId());
         return products.save(product);
     }
 
@@ -74,7 +79,8 @@ public class CatalogService {
         // No save() call needed: the product is managed inside this transaction, so Hibernate
         // writes the changes when the transaction commits ("dirty checking").
         product(id).update(form.name(), form.imageUrl(), form.price(), form.description(),
-                category(form.categoryId()), form.releaseDate(), form.rating(), form.stock());
+                category(form.categoryId()), form.releaseDate(), form.rating(), form.stock(),
+                form.isStaffPickChecked(), form.steamAppId());
     }
 
     @Transactional

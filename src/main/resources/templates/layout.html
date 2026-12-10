@@ -6,11 +6,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' | GameShop'">GameShop</title>
+    <!--/* Runs before anything paints, so a dark-mode user never sees a white flash. */-->
+    <script>
+        (() => {
+            const choice = localStorage.getItem('gs-theme') || 'system';
+            const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+            document.documentElement.dataset.themeChoice = choice;
+        })();
+    </script>
+    <meta name="color-scheme" content="light dark">
     <meta name="csrf-header" th:content="${_csrf?.headerName}">
     <meta name="csrf-token" th:content="${_csrf?.token}">
-    <link rel="icon" href="https://cdn.cloudflare.steamstatic.com/steam/apps/1145360/header.jpg">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo.svg}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Instrument+Serif:ital@1&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/gameshop.css}">
     <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
     <script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -18,10 +31,14 @@
 <body>
 
 <th:block th:fragment="header">
+    <a class="visually-hidden-focusable btn btn-primary position-absolute m-2" href="#main">Skip to content</a>
     <header class="site-header">
         <div class="container">
-            <nav class="navbar navbar-expand-lg">
-                <a class="navbar-brand brand-mark" th:href="@{/}"><span class="brand-icon">✦</span> GameShop</a>
+            <nav class="navbar navbar-expand-lg" aria-label="Main">
+                <a class="brand me-4" th:href="@{/}">
+                    <img th:src="@{/images/logo.svg}" alt="">
+                    GameShop <span class="version" aria-label="version 2">2</span>
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                         aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -29,22 +46,31 @@
                 <div class="collapse navbar-collapse" id="mainNav">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item"><a class="nav-link" th:href="@{/}">Browse</a></li>
-                        <li class="nav-item"><a class="nav-link" th:href="@{/about}">About</a></li>
-                        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin}">Dashboard</a></li>
-                        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/products}">Games</a></li>
-                        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/accounts}">Accounts</a></li>
+                        <li class="nav-item"><a class="nav-link" th:href="@{/discover}">Discover</a></li>
+                        <li class="nav-item"><a class="nav-link" th:href="@{/about}">Our story</a></li>
+                        <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Manage</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" th:href="@{/admin}">Dashboard</a></li>
+                                <li><a class="dropdown-item" th:href="@{/admin/products}">Games</a></li>
+                                <li><a class="dropdown-item" th:href="@{/admin/accounts}">Accounts</a></li>
+                            </ul>
+                        </li>
                     </ul>
                     <form th:action="@{/}" method="get" class="search-box me-lg-3 mb-3 mb-lg-0" role="search">
                         <label class="visually-hidden" for="site-search">Search games</label>
-                        <input id="site-search" name="q" type="search" placeholder="Search games..." autocomplete="off">
-                        <button type="submit" aria-label="Search">⌕</button>
+                        <input id="site-search" name="q" type="search" placeholder="Search games" autocomplete="off">
+                        <button type="submit" aria-label="Search">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        </button>
                     </form>
                     <div class="d-flex align-items-center gap-2">
-                        <a th:href="@{/cart}" class="cart-link">
+                        <div th:replace="~{layout :: themeSwitch(false)}"></div>
+                        <a th:href="@{/cart}" class="cart-link ms-1">
                             Cart <span id="cart-count" class="cart-count" th:text="${cartCount} ?: 0">0</span>
                         </a>
-                        <div class="dropdown" sec:authorize="isAuthenticated()">
-                            <button class="btn account-chip dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                        <div class="dropdown ms-1" sec:authorize="isAuthenticated()">
+                            <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown"
                                     aria-expanded="false" sec:authentication="name">user</button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a class="dropdown-item" th:href="@{/account}">Account</a></li>
@@ -58,8 +84,7 @@
                             </ul>
                         </div>
                         <th:block sec:authorize="!isAuthenticated()">
-                            <a th:href="@{/login}" class="btn btn-outline-primary">Sign in</a>
-                            <a th:href="@{/register}" class="btn btn-primary">Join</a>
+                            <a th:href="@{/login}" class="btn btn-outline-primary ms-1">Sign in</a>
                         </th:block>
                     </div>
                 </div>
@@ -71,6 +96,20 @@
         <th:block th:replace="~{layout :: messages}"></th:block>
     </div>
 </th:block>
+
+<!--/* System / light / dark switch (app.js does the work). */-->
+<div th:fragment="themeSwitch(up)" class="dropdown" th:classappend="${up} ? 'dropup'">
+        <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Theme">
+            <svg class="theme-icon theme-icon-system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+            <svg class="theme-icon theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg class="theme-icon theme-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><button class="dropdown-item" type="button" data-theme-value="system" aria-pressed="false">Match my system</button></li>
+            <li><button class="dropdown-item" type="button" data-theme-value="light" aria-pressed="false">Light</button></li>
+            <li><button class="dropdown-item" type="button" data-theme-value="dark" aria-pressed="false">Dark</button></li>
+        </ul>
+    </div>
 
 <th:block th:fragment="messages">
     <div th:if="${success}" class="alert alert-success alert-dismissible fade show mt-3" role="status">
@@ -91,19 +130,24 @@
       th:classappend="${p.stock == 0} ? 'out' : (${p.lowStock} ? 'low' : 'ok')"
       th:text="${p.stock == 0} ? 'Sold out' : (${p.lowStock} ? 'Only ' + ${p.stock} + ' left' : 'In stock')">In stock</span>
 
-<article th:fragment="card(p)" class="product-card">
-    <img th:src="${p.imageUrl}" th:alt="|Cover art for ${p.name}|" loading="lazy">
-    <div class="card-body">
-        <div class="meta mb-1" th:text="|${p.category.name} · ${@fmt.date(p.releaseDate)}|">Action · Jan 1, 2020</div>
-        <h5 th:text="${p.name}">Game</h5>
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="rating" th:text="|★ ${p.rating}/5|">★ 4.5/5</span>
+<span th:fragment="sticker(price)" class="sticker" th:text="${@fmt.money(price)}">$9.99</span>
+
+<article th:fragment="card(p)" class="game-card">
+    <div class="cover">
+        <img th:src="${p.imageUrl}" alt="" loading="lazy">
+        <span class="pick-badge" th:if="${p.staffPick}">Staff pick</span>
+        <span th:replace="~{layout :: sticker(${p.price})}"></span>
+    </div>
+    <div class="body">
+        <h3><a th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a></h3>
+        <div class="meta">
+            <span th:text="${p.category.name}">Action</span>
+            <span th:text="${p.releaseDate.year}">2020</span>
+        </div>
+        <div class="foot">
+            <span class="rating"><span class="star" aria-hidden="true">★</span> <span th:text="${p.rating}">4.5</span><span class="visually-hidden"> out of 5</span></span>
             <span th:replace="~{layout :: stock(${p})}"></span>
         </div>
-        <div class="price" th:text="${@fmt.money(p.price)}">$9.99</div>
-    </div>
-    <div class="card-footer p-3 pt-0">
-        <a class="btn btn-outline-primary w-100" th:href="@{/games/{id}(id=${p.id})}">View details</a>
     </div>
 </article>
 
@@ -111,11 +155,11 @@
     <footer class="site-footer">
         <div class="container d-flex flex-column flex-md-row justify-content-between gap-3">
             <div>
-                <div class="footer-brand">GameShop</div>
-                <small>Good games, sensible shelves, no mysterious launcher required.</small>
+                <div class="brand fs-5"><img th:src="@{/images/logo.svg}" alt="" width="28" height="28"> GameShop</div>
+                <small>Version 2, rebuilt on Spring Boot. Version 1 was a PRJ301 coursework project in 2022.</small>
             </div>
             <div class="d-flex gap-3 align-items-center">
-                <a th:href="@{/about}">About</a>
+                <a th:href="@{/about}">Our story</a>
                 <a th:href="@{/}">Browse games</a>
                 <a sec:authorize="isAuthenticated()" th:href="@{/orders}">My orders</a>
             </div>

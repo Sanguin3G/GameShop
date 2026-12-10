@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -26,14 +27,20 @@ public record ProductForm(
         @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate releaseDate,
         @NotNull @DecimalMin("0.0") @DecimalMax("5.0") @Digits(integer = 1, fraction = 1) BigDecimal rating,
         @NotNull @Min(0) @Max(100_000) Integer stock,
-        @NotBlank @Size(max = 4000) String description) {
+        @NotBlank @Size(max = 4000) String description,
+        Boolean staffPick, // an unticked checkbox sends nothing, so this can be null
+        @Positive Integer steamAppId) {
 
     public static ProductForm empty() {
-        return new ProductForm("", "", null, null, null, null, 0, "");
+        return new ProductForm("", "", null, null, null, null, 0, "", false, null);
+    }
+
+    public boolean isStaffPickChecked() {
+        return Boolean.TRUE.equals(staffPick);
     }
 
     public static ProductForm from(Product p) {
         return new ProductForm(p.getName(), p.getImageUrl(), p.getPrice(), p.getCategory().getId(),
-                p.getReleaseDate(), p.getRating(), p.getStock(), p.getDescription());
+                p.getReleaseDate(), p.getRating(), p.getStock(), p.getDescription(), p.isStaffPick(), p.getSteamAppId());
     }
 }

@@ -1,42 +1,85 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('About')}"></head>
+<head th:replace="~{layout :: head('Our story')}"></head>
 <body>
 <th:block th:replace="~{layout :: header}"></th:block>
 
-<main class="page-shell">
-    <section class="hero">
+<main id="main" class="page-shell">
+    <section class="story-hero">
         <div class="container">
-            <div class="eyebrow">A small shop with good taste</div>
-            <h1 class="display-5">GameShop is here to make browsing feel like browsing.</h1>
-            <p>We keep the catalog focused, the descriptions useful, and the shelves free of the digital equivalent of a junk drawer.</p>
+            <h1>GameShop started as homework.</h1>
+            <p class="lead mt-3">It was built in September 2022 for PRJ301, the Java web course at FPT University.
+                It has been rebuilt three times since, and each version is still in the repository.</p>
         </div>
     </section>
-    <section class="container py-5">
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="paper-panel h-100">
-                    <div class="eyebrow">01</div>
-                    <h2>Discover</h2>
-                    <p class="text-secondary">Search as you type, sort by rating, price or release date, or browse a category when you know the mood but not the title.</p>
+
+    <section class="container">
+        <!--/* A real sequence of versions, so the numbers carry meaning. Dates come from the git history. */-->
+        <ol class="timeline">
+            <li>
+                <span class="step" aria-hidden="true">1</span>
+                <time datetime="2022-09">September 2022</time>
+                <h2>Coursework</h2>
+                <p>A NetBeans project with Java Servlets and JSP pages, talking to SQL Server through plain JDBC.
+                    Every servlet checked the session by hand, passwords were stored as typed, and the compiled
+                    classes were committed next to the source. It worked, and it passed.</p>
+            </li>
+            <li>
+                <span class="step" aria-hidden="true">2</span>
+                <time datetime="2025-07">July 2025</time>
+                <h2>Out of NetBeans</h2>
+                <p>Moved to a standard Maven build, cleared out the committed build output, and added a
+                    GitHub Actions workflow and a proper README.</p>
+            </li>
+            <li>
+                <span class="step" aria-hidden="true">3</span>
+                <time datetime="2026-08">August 2026</time>
+                <h2>The SQLite revamp</h2>
+                <p>Swapped SQL Server for SQLite so the shop runs with no database to install, gave every page a
+                    new look, and wrote the first catalog of 18 games.</p>
+            </li>
+            <li>
+                <span class="step" aria-hidden="true">4</span>
+                <time datetime="2026-12">December 2026</time>
+                <h2>Version 2, on Spring Boot</h2>
+                <p>Rebuilt on Spring Boot 4 and Java 25 with PostgreSQL, Flyway, Spring Security and HTMX.
+                    The JSP version is kept under the <code>v1-jsp</code> tag, so the two can be compared line by line.</p>
+            </li>
+        </ol>
+    </section>
+
+    <section class="container py-4">
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-7">
+                <h2 class="mb-3">What changed in version 2</h2>
+                <div class="surface p-0 table-responsive">
+                    <table class="then-now">
+                        <thead><tr><th scope="col">Part</th><th scope="col">Version 1</th><th scope="col">Version 2</th></tr></thead>
+                        <tbody>
+                        <tr><th scope="row">Passwords</th><td>Stored as typed</td><td>BCrypt hashes</td></tr>
+                        <tr><th scope="row">Who can open what</th><td>Checked in each servlet</td><td>One Spring Security config</td></tr>
+                        <tr><th scope="row">Prices</th><td>Floating-point numbers</td><td>Exact decimals (BigDecimal)</td></tr>
+                        <tr><th scope="row">Stock</th><td>Not tracked</td><td>Checked and taken in one transaction</td></tr>
+                        <tr><th scope="row">Database changes</th><td>An SQL script run by hand</td><td>Versioned Flyway migrations</td></tr>
+                        <tr><th scope="row">Pages</th><td>Full reload for every click</td><td>HTMX updates only what changed</td></tr>
+                        <tr><th scope="row">Orders</th><td>Saved, never shown</td><td>Order history for every customer</td></tr>
+                        <tr><th scope="row">Shopping as a guest</th><td>Sign in before adding to cart</td><td>Sign in only at checkout</td></tr>
+                        <tr><th scope="row">Tests</th><td>None</td><td>JUnit, Mockito and MockMvc, run in CI</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="paper-panel h-100">
-                    <div class="eyebrow">02</div>
-                    <h2>Choose</h2>
-                    <p class="text-secondary">Every game gets a clear image, a useful summary, a release date, a rating, and an honest stock count.</p>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="paper-panel h-100">
-                    <div class="eyebrow">03</div>
-                    <h2>Play</h2>
-                    <p class="text-secondary">Fill your cart without an account, sign in at checkout, and find every order in your history afterwards.</p>
-                </div>
+            <div class="col-lg-5">
+                <figure class="legacy-shot">
+                    <img th:src="@{/images/v1-jsp-home.png}"
+                         alt="The home page of the JSP version: a teal banner with the headline Find the next game you'll happily lose a weekend to, above a row of category buttons.">
+                    <figcaption>The JSP version after the August 2026 revamp, just before the move to Spring Boot.</figcaption>
+                </figure>
             </div>
         </div>
-        <div class="text-center mt-5"><a class="btn btn-primary" th:href="@{/}">Browse the catalog</a></div>
+        <div class="mt-5">
+            <a class="btn btn-primary" th:href="@{/}">Browse the shelf</a>
+        </div>
     </section>
 </main>
 

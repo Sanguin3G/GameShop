@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: shell('Orders', 'orders', ~{::main})}">
+<body>
+<main>
+    <div class="admin-head">
+        <div>
+            <h1>Orders</h1>
+            <p th:text="|${orders.totalElements} orders, newest first.|">Orders</p>
+        </div>
+    </div>
+
+    <div class="empty-state" th:if="${orders.empty}">
+        <h2 class="h4">No orders yet.</h2>
+        <p>Orders show up here as soon as a customer checks out.</p>
+    </div>
+
+    <section class="panel p-0 table-responsive" th:unless="${orders.empty}">
+        <table class="table table-striped mb-0">
+            <thead><tr><th class="ps-3">Order</th><th>Customer</th><th>Placed</th><th class="text-center">Items</th><th class="text-end pe-3">Total</th></tr></thead>
+            <tbody>
+            <tr th:each="o : ${orders.content}">
+                <td class="ps-3"><a class="fw-bold" th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="|#${o.id}|">#1</a></td>
+                <td th:text="${o.customer}">customer</td>
+                <td><time th:datetime="${o.createdAt}" th:title="${@fmt.dateTime(o.createdAt)}" th:text="${@fmt.ago(o.createdAt)}">today</time></td>
+                <td class="text-center" th:text="${o.itemCount}">1</td>
+                <td class="text-end pe-3 fw-bold" th:text="${@fmt.money(o.total)}">$9.99</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <nav class="d-flex justify-content-center mt-4" aria-label="Pages" th:if="${orders.totalPages > 1}">
+        <ul class="pagination">
+            <li class="page-item" th:each="i : ${#numbers.sequence(1, orders.totalPages)}"
+                th:classappend="${i == orders.number + 1} ? 'active'">
+                <a class="page-link" th:href="@{/admin/orders(page=${i})}" th:text="${i}"
+                   th:aria-current="${i == orders.number + 1} ? 'page'">1</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+</body>
+</html>

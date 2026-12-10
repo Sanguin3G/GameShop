@@ -15,3 +15,32 @@ document.addEventListener('submit', (event) => {
         event.preventDefault();
     }
 });
+
+// Theme: "system" (follow the OS), "light" or "dark", remembered in localStorage.
+// layout.html applies the saved choice before the page paints, so there is no flash of the wrong theme.
+(() => {
+    const root = document.documentElement;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const apply = (choice) => {
+        const dark = choice === 'dark' || (choice === 'system' && media.matches);
+        root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+        root.dataset.themeChoice = choice;
+        document.querySelectorAll('[data-theme-value]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.themeValue === choice));
+        });
+    };
+
+    const saved = () => localStorage.getItem('gs-theme') || 'system';
+
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-theme-value]');
+        if (button) {
+            localStorage.setItem('gs-theme', button.dataset.themeValue);
+            apply(button.dataset.themeValue);
+        }
+    });
+    // Follow the OS live when the choice is "system".
+    media.addEventListener('change', () => apply(saved()));
+    document.addEventListener('DOMContentLoaded', () => apply(saved()));
+})();

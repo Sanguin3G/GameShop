@@ -33,11 +33,20 @@ public class AdminController {
     private final CatalogService catalog;
     private final OrderService orders;
     private final AccountService accounts;
+    private final DashboardService dashboard;
 
-    public AdminController(CatalogService catalog, OrderService orders, AccountService accounts) {
+    public AdminController(CatalogService catalog, OrderService orders, AccountService accounts,
+                           DashboardService dashboard) {
         this.catalog = catalog;
         this.orders = orders;
         this.accounts = accounts;
+        this.dashboard = dashboard;
+    }
+
+    /** The sidebar badge on "Games": how many are at 5 copies or fewer. Added to every admin page. */
+    @ModelAttribute("lowStockCount")
+    public long lowStockCount() {
+        return catalog.lowStock().size();
     }
 
     @GetMapping
@@ -47,8 +56,23 @@ public class AdminController {
         model.addAttribute("bestSellers", bestSellers);
         model.addAttribute("topUnits", topUnits); // for the bar widths
         model.addAttribute("lowStock", catalog.lowStock());
-        model.addAttribute("topRated", catalog.topRated());
+        model.addAttribute("stats", dashboard.stats());
+        model.addAttribute("recentOrders", orders.summaries(0, 6).getContent());
         return "admin/dashboard";
+    }
+
+    // ---- orders ----
+
+    @GetMapping("/orders")
+    public String orders(@RequestParam(defaultValue = "1") int page, Model model) {
+        model.addAttribute("orders", orders.summaries(page - 1, 20));
+        return "admin/orders";
+    }
+
+    @GetMapping("/orders/{id}")
+    public String order(@PathVariable Long id, Model model) {
+        model.addAttribute("order", orders.findForAdmin(id));
+        return "admin/order";
     }
 
     // ---- games ----
@@ -103,7 +127,7 @@ public class AdminController {
         }
         if (Htmx.isPartial(request)) {
             model.addAttribute("message", message);
-            return "admin/products :: stockStatus";
+            return "admin/stock-status";
         }
         flash.addFlashAttribute("success", message);
         return "redirect:/admin/products";

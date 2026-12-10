@@ -98,7 +98,7 @@ class CheckoutServiceTest {
 
     private static Product product(Long id, String name, String price, int stock, Category category) {
         Product p = new Product(name, "https://example.com/" + id + ".jpg", new BigDecimal(price), "",
-                category, LocalDate.of(2020, 1, 1), new BigDecimal("4.5"), stock);
+                category, LocalDate.of(2020, 1, 1), new BigDecimal("4.5"), stock, false, null);
         ReflectionTestUtils.setField(p, "id", id);
         return p;
     }

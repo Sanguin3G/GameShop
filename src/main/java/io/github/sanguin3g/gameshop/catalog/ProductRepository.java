@@ -37,6 +37,14 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = "category")
     List<Product> findByStockLessThanEqualOrderByStockAscNameAsc(int stock);
 
+    @EntityGraph(attributePaths = "category")
+    List<Product> findByStaffPickTrueOrderByRatingDescNameAsc();
+
+    long countByStockLessThanEqual(int stock);
+
+    long countByStock(int stock);
+
+    @EntityGraph(attributePaths = "category")
     List<Product> findTop8ByOrderByRatingDescNameAsc();
 
     /**

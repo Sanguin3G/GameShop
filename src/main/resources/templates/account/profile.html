@@ -4,26 +4,25 @@
 <body>
 <th:block th:replace="~{layout :: header}"></th:block>
 
-<main class="page-shell container py-5">
+<main id="main" class="page-shell container py-5">
     <div class="section-heading">
-        <div class="eyebrow">Your account</div>
         <h1 th:text="${account.username}">user</h1>
         <p>
             <span th:text="${account.admin} ? 'Administrator' : 'Customer'">Customer</span>
-            · member since <span th:text="${@fmt.dateTime(account.createdAt)}">2026</span>
+            since <span th:text="${@fmt.date(account.createdAt.atZone(T(java.time.ZoneId).systemDefault()).toLocalDate())}">2026</span>
         </p>
     </div>
 
     <div class="row g-4">
         <div class="col-lg-4">
-            <div class="paper-panel h-100">
+            <div class="surface h-100">
                 <h2 class="h5">Orders</h2>
                 <p class="text-secondary">See what you bought and what you paid.</p>
                 <a class="btn btn-outline-primary" th:href="@{/orders}">My orders</a>
             </div>
         </div>
         <div class="col-lg-8">
-            <div class="paper-panel">
+            <div class="surface">
                 <h2 class="h5 mb-3">Change password</h2>
                 <form th:action="@{/account/password}" th:object="${passwordForm}" method="post" novalidate>
                     <div class="mb-3">

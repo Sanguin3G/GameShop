@@ -1,28 +1,29 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Manage games')}"></head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: shell('Games', 'games', ~{::main})}">
 <body>
-<th:block th:replace="~{layout :: header}"></th:block>
-
-<main class="page-shell container py-5">
-    <div class="section-heading d-flex justify-content-between align-items-end gap-3">
+<main>
+    <div class="admin-head">
         <div>
-            <div class="eyebrow">Shop admin</div>
             <h1>Games</h1>
             <p th:text="|${products.totalElements} games. Change a stock number and it saves on its own.|">Games</p>
         </div>
-        <a class="btn btn-primary" th:href="@{/admin/products/new}">Add a game</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary" th:href="@{/admin/products/import}">Add from Steam</a>
+            <a class="btn btn-outline-primary" th:href="@{/admin/products/new}">Add by hand</a>
+        </div>
     </div>
 
-    <div class="paper-panel table-responsive">
+    <section class="panel p-0 table-responsive">
         <table class="table table-striped mb-0">
-            <thead><tr><th>Game</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+            <thead><tr><th class="ps-3">Game</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
             <tbody>
             <tr th:each="p : ${products.content}">
-                <td>
+                <td class="ps-3">
                     <div class="d-flex align-items-center gap-3">
                         <img th:src="${p.imageUrl}" width="96" height="45" th:alt="${p.name}">
-                        <a th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a>
+                        <span><a th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a>
+                            <span class="badge text-bg-primary ms-1" th:if="${p.staffPick}">Staff pick</span></span>
                     </div>
                 </td>
                 <td th:text="${p.category.name}">Category</td>
@@ -49,7 +50,7 @@
             </tr>
             </tbody>
         </table>
-    </div>
+    </section>
 
     <nav class="d-flex justify-content-center mt-4" aria-label="Pages" th:if="${products.totalPages > 1}">
         <ul class="pagination">
@@ -60,9 +61,5 @@
         </ul>
     </nav>
 </main>
-
-<th:block th:replace="~{layout :: footer}"></th:block>
-
-<th:block th:fragment="stockStatus"><span th:text="${message}">Saved</span></th:block>
 </body>
 </html>

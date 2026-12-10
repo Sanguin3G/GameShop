@@ -2,7 +2,7 @@
 -- Ported from the SQLite schema of the Servlet/JSP version (tag v1-jsp), with these changes:
 --   * money is NUMERIC(10,2) instead of REAL, so prices and totals are exact
 --   * passwords are stored as BCrypt hashes, never as plain text
---   * products have a stock count that can never go below zero
+--   * products have a stock count that can never go below zero, a staff-pick flag and a Steam app id
 --   * roles are named (ADMIN / CUSTOMER) instead of 1 / 2
 
 CREATE TABLE category (
@@ -31,7 +31,9 @@ CREATE TABLE product (
     category_id  BIGINT        NOT NULL REFERENCES category (id) ON DELETE RESTRICT,
     release_date DATE          NOT NULL,
     rating       NUMERIC(2,1)  NOT NULL DEFAULT 0 CHECK (rating BETWEEN 0 AND 5),
-    stock        INT           NOT NULL DEFAULT 0 CHECK (stock >= 0)
+    stock        INT           NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    staff_pick   BOOLEAN       NOT NULL DEFAULT false,
+    steam_app_id INT           UNIQUE -- lets admins refresh details from the Steam store
 );
 CREATE INDEX ix_product_category ON product (category_id);
 CREATE INDEX ix_product_name ON product (lower(name));

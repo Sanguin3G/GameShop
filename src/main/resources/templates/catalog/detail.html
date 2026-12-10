@@ -4,26 +4,25 @@
 <body>
 <th:block th:replace="~{layout :: header}"></th:block>
 
-<main class="page-shell">
+<main id="main" class="page-shell">
     <section class="detail-hero">
         <div class="container">
             <div class="row align-items-center g-5">
                 <div class="col-lg-6">
-                    <img class="detail-image" th:src="${product.imageUrl}" th:alt="|Cover art for ${product.name}|">
+                    <div class="detail-cover">
+                        <img th:src="${product.imageUrl}" th:alt="|Cover art for ${product.name}|">
+                        <span class="sticker sticker-lg" th:text="${@fmt.money(product.price)}">$9.99</span>
+                    </div>
                 </div>
                 <div class="col-lg-6 detail-copy">
-                    <div class="eyebrow">
-                        <a class="text-reset text-decoration-none" th:href="@{/(category=${product.category.id})}"
-                           th:text="${product.category.name}">Category</a>
-                        · <span th:text="${@fmt.date(product.releaseDate)}">Jan 1, 2020</span>
-                    </div>
-                    <h1 class="display-5 fw-bold" th:text="${product.name}">Game</h1>
-                    <div class="d-flex gap-3 align-items-center mb-3">
-                        <span class="rating" th:text="|★ ${product.rating}/5|">★ 4.5/5</span>
-                        <span th:replace="~{layout :: stock(${product})}"></span>
+                    <h1 th:text="${product.name}">Game</h1>
+                    <div class="detail-facts">
+                        <a th:href="@{/(category=${product.category.id})}" th:text="${product.category.name}">Category</a>
+                        <span th:text="|Released ${@fmt.date(product.releaseDate)}|">Released</span>
+                        <span class="rating"><span class="star" aria-hidden="true">★</span> <span th:text="${product.rating}">4.5</span> / 5</span>
                     </div>
                     <p class="lead" th:text="${product.description}">Description</p>
-                    <div class="price mb-4" th:text="${@fmt.money(product.price)}">$9.99</div>
+                    <div class="mb-3"><span th:replace="~{layout :: stock(${product})}"></span></div>
 
                     <!--/* Plain form post that HTMX upgrades: the message appears in #flash and the
                            header badge updates, without leaving the page. */-->
@@ -34,20 +33,22 @@
                         <label class="visually-hidden" for="quantity">Quantity</label>
                         <input id="quantity" name="quantity" class="form-control" type="number" min="1"
                                th:max="${maxQuantity}" value="1" style="max-width: 90px">
-                        <button class="btn btn-accent" type="submit">Add to cart</button>
+                        <button class="btn btn-buy btn-lg" type="submit">Add to cart</button>
                     </form>
-                    <button th:unless="${product.inStock}" class="btn btn-secondary" disabled>Sold out</button>
-                    <p class="small mt-2 mb-0 text-white-50" th:if="${inCart > 0}"
-                       th:text="|You already have ${inCart} in your cart.|">In cart</p>
+                    <p th:unless="${product.inStock}" class="text-secondary mb-0">
+                        Sold out for now. We restock popular games every few weeks.
+                    </p>
+                    <p class="text-secondary mt-2 mb-0" th:if="${inCart > 0}">
+                        <span th:text="|${inCart} already in|">In</span> <a th:href="@{/cart}">your cart</a>.
+                    </p>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="container py-5" th:unless="${related.empty}">
+    <section class="container py-4" th:unless="${related.empty}">
         <div class="section-heading">
-            <div class="eyebrow">Keep browsing</div>
-            <h2>More from this shelf</h2>
+            <h2 th:text="|More ${product.category.name.toLowerCase()} games|">More games</h2>
         </div>
         <div class="row g-4">
             <div class="col-sm-6 col-lg-3" th:each="p : ${related}">

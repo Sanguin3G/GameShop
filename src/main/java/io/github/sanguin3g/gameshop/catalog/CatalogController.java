@@ -36,6 +36,8 @@ public class CatalogController {
         model.addAttribute("results", results);
         model.addAttribute("categories", categories);
         model.addAttribute("sortOptions", SortOption.values());
+        // Staff picks: three fanned out in the hero, all of them on their own shelf below it.
+        model.addAttribute("staffPicks", query.isFiltered() || query.page() > 1 ? List.of() : catalog.staffPicks());
         model.addAttribute("currentCategory", categories.stream()
                 .filter(c -> c.getId().equals(query.category()))
                 .findFirst()

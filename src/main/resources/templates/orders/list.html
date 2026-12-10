@@ -4,9 +4,8 @@
 <body>
 <th:block th:replace="~{layout :: header}"></th:block>
 
-<main class="page-shell container py-5">
+<main id="main" class="page-shell container py-5">
     <div class="section-heading">
-        <div class="eyebrow">Order history</div>
         <h1>My orders</h1>
     </div>
 
@@ -16,7 +15,7 @@
         <a class="btn btn-primary" th:href="@{/}">Browse games</a>
     </div>
 
-    <div class="paper-panel table-responsive" th:unless="${orders.empty}">
+    <div class="surface table-responsive" th:unless="${orders.empty}">
         <table class="table table-striped mb-0">
             <thead><tr><th>Order</th><th>Placed</th><th class="text-center">Items</th><th class="text-end">Total</th><th></th></tr></thead>
             <tbody>

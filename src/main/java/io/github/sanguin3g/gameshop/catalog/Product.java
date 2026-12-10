@@ -44,18 +44,26 @@ public class Product {
     @Column(nullable = false)
     private int stock;
 
+    @Column(name = "staff_pick", nullable = false)
+    private boolean staffPick;
+
+    @Column(name = "steam_app_id", unique = true)
+    private Integer steamAppId;
+
     protected Product() {
         // for JPA
     }
 
     public Product(String name, String imageUrl, BigDecimal price, String description,
-                   Category category, LocalDate releaseDate, BigDecimal rating, int stock) {
-        update(name, imageUrl, price, description, category, releaseDate, rating, stock);
+                   Category category, LocalDate releaseDate, BigDecimal rating, int stock,
+                   boolean staffPick, Integer steamAppId) {
+        update(name, imageUrl, price, description, category, releaseDate, rating, stock, staffPick, steamAppId);
     }
 
     /** Replaces all editable fields at once (used by the admin form). */
     public void update(String name, String imageUrl, BigDecimal price, String description,
-                       Category category, LocalDate releaseDate, BigDecimal rating, int stock) {
+                       Category category, LocalDate releaseDate, BigDecimal rating, int stock,
+                       boolean staffPick, Integer steamAppId) {
         this.name = name.strip();
         this.imageUrl = imageUrl.strip();
         this.price = price;
@@ -64,6 +72,8 @@ public class Product {
         this.releaseDate = releaseDate;
         this.rating = rating;
         this.stock = stock;
+        this.staffPick = staffPick;
+        this.steamAppId = steamAppId;
     }
 
     public void changeStock(int newStock) {
@@ -71,6 +81,10 @@ public class Product {
             throw new IllegalArgumentException("Stock can't be negative");
         }
         this.stock = newStock;
+    }
+
+    public boolean isFree() {
+        return price.signum() == 0;
     }
 
     public boolean isInStock() {
@@ -115,6 +129,14 @@ public class Product {
 
     public int getStock() {
         return stock;
+    }
+
+    public boolean isStaffPick() {
+        return staffPick;
+    }
+
+    public Integer getSteamAppId() {
+        return steamAppId;
     }
 
     @Override

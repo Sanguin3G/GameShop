@@ -4,9 +4,8 @@
 <head th:replace="~{layout :: head('Not allowed')}"></head>
 <body>
 <th:block th:replace="~{layout :: header}"></th:block>
-<main class="page-shell container py-5">
+<main id="main" class="page-shell container py-5">
     <div class="empty-state my-5">
-        <div class="eyebrow">403</div>
         <h1 class="h2">That shelf is staff only.</h1>
         <p>Your account can't open this page.</p>
         <a class="btn btn-primary" th:href="@{/}">Back to the catalog</a>
