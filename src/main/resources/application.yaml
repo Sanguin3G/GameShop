@@ -11,6 +11,11 @@ spring:
     open-in-view: false # no lazy loading from templates: services load what pages need
   thymeleaf:
     cache: false
+  web:
+    # The shop is English-only, so dates and messages don't follow the browser's language
+    # (a Vietnamese browser turned "Dec 10" on the receipt into "thg 12 10").
+    locale: en_US
+    locale-resolver: fixed
 
 server:
   servlet:
