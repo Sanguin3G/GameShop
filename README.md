@@ -1,112 +1,113 @@
 # GameShop
 
-A small PC game store: 76 games, a cart you can fill without signing up, checkout, order history and a back office to run it. It started as my PRJ301 coursework at FPT University in 2022 (Servlets, JSP, SQL Server). This is version 2, rebuilt on Spring Boot 4 and Java 25.
+[![Build](https://github.com/Sanguin3G/GameShop/actions/workflows/build.yml/badge.svg)](https://github.com/Sanguin3G/GameShop/actions/workflows/build.yml)
 
-![The shop's home page](docs/screenshots/shop-home.webp)
+A small PC game store built with Spring Boot 4 and Java 25. It started as a PRJ301 coursework project at FPT University in 2022 (Servlets and JSP). This is version 2.
 
-## The shop
+![Home page](docs/screenshots/shop-home.webp)
 
-The catalog is short on purpose. Every game has a shelf (category), a price sticker and a rating, and a few are staff picks, the games I keep coming back to.
+## Features
 
-**Game pages** pull live data from the Steam store next to our own: how many people are playing right now, review counts, Metacritic, trailers, screenshots, system requirements and patch news. If Steam is slow or down, the page still works and shows our own details. DLC is sold as add-ons on its game's page instead of cluttering the catalog.
+**Shop**
+- Catalog of 76 games with 15 add-ons (DLC), search with live suggestions, and filters by shelf
+- Game pages with live Steam data: players online, reviews, Metacritic, trailer, screenshots, system requirements, news
+- Notices before you buy: separate launcher, third-party account, extra DRM, AI-generated content
+- Discover: twelve picks at a time, each with the reason it was picked
+- Guest cart, sign-in at checkout, order history
+- Light and dark themes, works on phones
 
-![A game page with Steam data and its add-ons tab](docs/screenshots/game-page.webp)
+**Back office**
+- Dashboard with revenue, orders, stock and best sellers
+- Games list with filters, search and inline stock editing
+- Add a game from its Steam link; the form fills itself in
+- Orders and accounts (roles, removal)
 
-Before you buy, the page says what Steam's buy button doesn't make obvious: whether the game opens another launcher (Ubisoft Connect, the EA app and so on), needs a separate account, has extra DRM, or uses AI-generated content. That last one only covers what players see or hear (art, voices, music, writing). AI tools the developers used while building the game don't count, and the admin form says so.
+| | |
+| --- | --- |
+| ![Game page](docs/screenshots/game-page.webp) | ![Search](docs/screenshots/search.webp) |
+| ![Discover](docs/screenshots/discover.webp) | ![Cart](docs/screenshots/cart.webp) |
+| ![Admin dashboard](docs/screenshots/admin-dashboard.webp) | ![Admin games list, dark theme](docs/screenshots/admin-games-dark.webp) |
+| ![Game editor](docs/screenshots/admin-editor.webp) | ![Order detail](docs/screenshots/admin-order.webp) |
 
-**Search** opens under the header and suggests as you type. Games come before their add-ons, and a name that starts with what you typed beats one that only contains it.
+<img src="docs/screenshots/game-page-phone-dark.webp" alt="Game page on a phone, dark theme" width="240">
 
-![Live search suggestions for "witcher"](docs/screenshots/search.webp)
+## Quick start
 
-**Discover** deals you a crate of twelve games, one at a time, each with a note saying why it's there: "4 players who own Lethal Company picked this up too", or "from the Horror shelf, where Resident Evil 4 lives". It learns from what you own, what's in your cart and what you mark as *Into it*. There's no model behind it, just a few SQL queries and a scoring function you can read in [`DiscoverService`](src/main/java/io/github/sanguin3g/gameshop/discover/DiscoverService.java).
-
-![Discover, one game at a time](docs/screenshots/discover.webp)
-
-**The cart** prints as a till receipt. You only sign in at checkout, and stock is checked and taken in the same transaction as the order, so two people can't both buy the last copy.
-
-![The cart with its receipt](docs/screenshots/cart.webp)
-
-Everything works on a phone, in light or dark, and follows your system theme until you pick one.
-
-<img src="docs/screenshots/game-page-phone-dark.webp" alt="A game page on a phone in dark mode" width="300">
-
-## The back office
-
-Sign in as the admin and you get a different layout: a sidebar, a rail on the right with what the shop is running on and how well stocked the shelves are, and a dashboard that starts with what happened today.
-
-![The admin dashboard](docs/screenshots/admin-dashboard.webp)
-
-The games list is a ledger. Filter it to what needs restocking, type a new stock number and it saves on its own (HTMX, no Save button). Adding a game usually means pasting its Steam link. Name, cover, description, release date and price come from the store page; you pick the shelf, rating and stock. Paste a DLC and it gets attached to its base game, as long as that game is already in the shop.
-
-![The games ledger filtered to low stock, in dark mode](docs/screenshots/admin-games-dark.webp)
-
-While you edit a game, the card on the right shows it the way shoppers will see it on the shelf.
-
-![Editing a game, with a live preview of its shop card](docs/screenshots/admin-editor.webp)
-
-Orders open as the receipt the customer got, at the prices they paid, whatever the shop charges now.
-
-![An order as a receipt](docs/screenshots/admin-order.webp)
-
-## Running it
-
-You need JDK 25 and Docker. Maven comes with the project (`mvnw`).
+Requirements: JDK 25 and Docker. Maven comes with the project.
 
 ```sh
 docker compose up -d     # PostgreSQL 18 on localhost:5434
-./mvnw spring-boot:run   # the shop on http://localhost:8080
+./mvnw spring-boot:run   # http://localhost:8080
 ```
 
-On first start Flyway creates the tables and loads the catalog, 13 customers and about three months of orders. To start over with fresh data, drop the volume: `docker compose down -v`, then `up -d` again.
+Flyway creates the schema and loads demo data on first start: the catalog, 13 customers and about three months of orders. To reset the data, run `docker compose down -v` and start again.
 
-Demo accounts:
-
-| Account | Password | |
+| Demo account | Password | Role |
 | --- | --- | --- |
-| `maya.chen` | `gamer123` | a customer with orders, so Discover has something to go on |
-| `admin@gamestore.com` | `admin123` | the back office |
+| `maya.chen` | `gamer123` | Customer, has orders |
+| `admin@gamestore.com` | `admin123` | Admin |
 
-These are for trying it out locally. Passwords are stored as BCrypt hashes, but the seeded ones are public, so don't deploy with them.
+These passwords are public. Don't deploy with the seed data.
 
-Settings come from environment variables, with defaults that match `compose.yaml`:
+## Configuration
 
 | Variable | Default |
 | --- | --- |
 | `DB_URL` | `jdbc:postgresql://localhost:5434/gameshop` |
-| `DB_USERNAME` / `DB_PASSWORD` | `gameshop` / `gameshop` |
-| `REMEMBER_ME_KEY` | a dev-only key; set a long random one anywhere else |
+| `DB_USERNAME`, `DB_PASSWORD` | `gameshop`, `gameshop` |
+| `REMEMBER_ME_KEY` | dev-only key; set a long random value elsewhere |
 
-Port 5434 is there because 5432 and 5433 were already taken on my machine. Change it in `compose.yaml` and `DB_URL` if you like.
+The defaults match `compose.yaml`. It uses port 5434 to avoid clashing with other local PostgreSQL instances.
 
-## How it's put together
+## Tests
 
-One Spring Boot app, server-rendered. Code is grouped by feature rather than by layer, so everything about the cart lives in `cart/`:
+```sh
+./mvnw test     # unit tests, no database needed
+./mvnw verify   # unit tests plus *IT tests against PostgreSQL
+```
+
+| Kind | What it covers |
+| --- | --- |
+| Unit (JUnit, Mockito) | checkout rules, Discover scoring, search ranking, Steam parsing |
+| `SecurityIT` (MockMvc) | which pages guests, customers and admins can open; CSRF; sign-in |
+| `CheckoutIT` | an order takes stock at the prices paid; one game out of stock rolls back the whole order |
+| `StockEditIT` | inline stock edits over HTMX, and that customers can't make them |
+
+GitHub Actions runs `./mvnw verify` with a PostgreSQL service on every push and pull request.
+
+## Project structure
 
 ```text
 src/main/java/io/github/sanguin3g/gameshop/
-├── account/    sign-up, password change, the Account entity
-├── admin/      back office pages, dashboard numbers
-├── cart/       the session cart and its rules (stock, limits)
+├── account/    accounts, sign-up, password change
+├── admin/      back office pages and dashboard numbers
+├── cart/       session cart and its rules
 ├── catalog/    games, shelves, search, add-ons
-├── discover/   the crate and how picks are scored
+├── discover/   Discover picks and scoring
 ├── order/      checkout and order history
-├── security/   Spring Security setup
-├── steam/      talks to the Steam store, with caching and timeouts
-└── web/        small helpers the templates share
+├── security/   Spring Security config
+├── steam/      Steam store client with caching and timeouts
+└── web/        helpers shared by templates
+src/main/resources/
+├── db/migration/   Flyway schema and seed data
+├── templates/      Thymeleaf pages
+└── static/         CSS, JS, images
 ```
 
-A few choices worth knowing about:
+Code is grouped by feature, not by layer.
 
-- **Thymeleaf and HTMX instead of a JavaScript framework.** Pages are plain HTML from the server. HTMX swaps in small pieces, like the cart count or a saved stock number, and the forms underneath are ordinary forms, so they still post if HTMX doesn't load. The rest is about 200 lines of plain JavaScript in `app.js`: the theme switch, search keys, Discover's arrow keys.
-- **Open-in-view is off.** Templates can't trigger lazy database loads, so each page's queries are written out in its repository (`@EntityGraph`) and there are no surprise N+1 queries.
-- **Money is `BigDecimal`**, never `double`.
-- **Flyway owns the schema.** Hibernate only checks that the entities match it.
-- **Steam is optional.** Calls have short timeouts and are cached (details for 30 minutes, player counts for 5). The Steam tabs load after the page, so a slow Steam never holds up the price and the Add to cart button.
-- **The cart lives in the session**, so guests can shop. It becomes the order at checkout, after sign-in.
+## Design notes
 
-### Checkout, step by step
+- **Server-rendered.** Thymeleaf pages, with HTMX for partial updates (cart count, stock edits). No JavaScript framework; `app.js` is about 200 lines.
+- **Open-in-view is off.** Templates can't trigger lazy loads. Each page's data is fetched explicitly with `@EntityGraph`.
+- **Money is `BigDecimal`.**
+- **Flyway owns the schema.** Hibernate only validates it.
+- **Steam is optional.** Requests time out after a few seconds and are cached (details 30 min, player counts 5 min). Steam data loads after the page, so it never delays the price or Add to cart.
+- **Compact object headers** (`-XX:+UseCompactObjectHeaders`, standard since JDK 25) are on for `spring-boot:run` and the tests. Measured on this app after loading every page: 38.3 MB of live heap without the flag, 34.9 MB with it (9% less), with no other changes. To use it with the packaged jar, pass it to `java` yourself.
 
-Checkout is the one place where money and stock change together, so it's all one transaction. Either everything happens or nothing does.
+### Checkout
+
+Stock and the order are written in one transaction.
 
 ```mermaid
 sequenceDiagram
@@ -121,79 +122,67 @@ sequenceDiagram
         Security-->>Shopper: sign in, then back to /checkout
     end
     Security->>Orders: GET /checkout, signed in
-    Orders-->>Shopper: review page with the receipt
-    Shopper->>Orders: POST /checkout (with CSRF token)
+    Orders-->>Shopper: review page
+    Shopper->>Orders: POST /checkout (CSRF token)
     Orders->>Checkout: checkout(username, cart)
     Checkout->>DB: begin transaction
     loop each game, in product-id order
         Checkout->>DB: UPDATE product SET stock = stock - n<br/>WHERE id = ? AND stock >= n
         alt no row updated
-            Checkout->>DB: roll back everything
-            Checkout-->>Shopper: back to the cart: "Not enough stock"
+            Checkout->>DB: roll back
+            Checkout-->>Shopper: back to cart, "Not enough stock"
         end
     end
-    Checkout->>DB: insert the order and its lines, commit
+    Checkout->>DB: insert order and lines, commit
     Orders->>Orders: empty the session cart
     Orders-->>Shopper: redirect to /orders/{id}
 ```
 
-Taking games in product-id order means two checkouts that share games lock the rows in the same order, so they can't deadlock each other. The cart is only emptied after the commit, so a failed checkout leaves it as it was.
+- The conditional `UPDATE` means two buyers can't both get the last copy.
+- Games are updated in product-id order, so concurrent checkouts lock rows in the same order and can't deadlock.
+- The cart is cleared only after the commit, so a failed checkout leaves it intact.
 
-## Tests
+## Not production-ready
 
-```sh
-./mvnw test
-```
+This is a practice project. A real deployment would also need:
 
-Unit tests cover checkout and stock rules, the Discover scoring, search ranking and parsing Steam data. `GameShopApplicationTests` starts the whole app, so it needs the database from `docker compose up -d`.
-
-## What I'd do before running it for real
-
-This is a practice project and stops short of a real store on purpose. Before real customers, I'd:
-
-- take real payments through a provider such as Stripe, with orders that go from pending to paid when its webhook confirms
-- keep secrets (database password, `REMEMBER_ME_KEY`) out of the repo and drop the seeded accounts
-- move sessions to a shared store (Spring Session with Redis), so more than one instance can run and a restart doesn't empty carts
-- stop editing the existing migrations and only add new ones
-- add Spring Boot Actuator for health checks and metrics, and limit login attempts
-- send order confirmation and password-reset emails
-- host cover images myself instead of linking to Steam's CDN
+- a payment provider (for example Stripe) and order states such as pending and paid
+- secrets outside the repo, and no seed accounts
+- a shared session store (Spring Session with Redis) to run more than one instance
+- new migrations only, instead of editing existing ones
+- Actuator health checks and metrics, and login rate limiting
+- order and password-reset emails
+- self-hosted cover images instead of Steam's CDN
 
 ## History
 
-| When | What |
+| Date | Version |
 | --- | --- |
-| Sep 2022 | Coursework: NetBeans, Servlets, JSP and SQL Server over plain JDBC |
-| Jul 2025 | Moved to a Maven build, added a GitHub Actions workflow and a README |
-| Aug 2026 | Swapped SQL Server for SQLite so it ran with nothing to install, new look |
+| Sep 2022 | Coursework: NetBeans, Servlets, JSP, SQL Server over JDBC |
+| Jul 2025 | Moved to Maven, added CI and a README |
+| Aug 2026 | Switched to SQLite, new look |
 | Dec 2026 | Version 2: Spring Boot, PostgreSQL, Spring Security, HTMX |
 
-The JSP version is kept under the [`v1-jsp`](../../tree/v1-jsp) tag if you want to compare. This is how it looked just before the rewrite:
+The JSP version is kept under the [`v1-jsp`](../../tree/v1-jsp) tag. [Screenshot](docs/legacy/screenshots/gameshop-home.png).
 
-<img src="docs/legacy/screenshots/gameshop-home.png" alt="The JSP version's home page" width="600">
-
-### What changed from the JSP version
-
-| JSP version (`v1-jsp`) | Version 2 |
+| JSP version | Version 2 |
 | --- | --- |
-| 18 servlets, one per action (`AddServlet`, `DeleteServlet`, `PurchaseServlet`...) | one controller per feature (`CatalogController`, `CartController`, `AdminController`...) |
-| `DAO.java`, one class holding every SQL query | a Spring Data repository per entity, plus `JdbcClient` for Discover's report queries |
-| `DBContext` opening JDBC connections, schema from a script run by hand | Spring Boot's connection pool, Flyway migrations |
-| the session check copied into each servlet | `SecurityConfig`, one place that says who can open what |
-| passwords stored as typed | BCrypt hashes |
+| 18 servlets, one per action | one controller per feature |
+| `DAO.java` holds every SQL query | a Spring Data repository per entity; `JdbcClient` for Discover's reports |
+| JDBC connections opened by hand, schema from a script | connection pool, Flyway migrations |
+| session check copied into each servlet | one `SecurityConfig` |
+| plain-text passwords | BCrypt |
 | prices as `double` | `BigDecimal` |
-| checkout on a GET request, stock never reduced | POST with a CSRF token, stock taken in the same transaction as the order |
-| JSP and JSTL with `header.jsp` / `footer.jsp` includes | Thymeleaf layouts and HTMX |
-| `ChartServlet` with Google Charts | a dashboard with plain CSS bars |
-| a WAR deployed to Tomcat | `./mvnw spring-boot:run`, Tomcat embedded |
-| no tests | JUnit and Mockito tests |
-
-The shop's own Our story page (`/about`) tells it in more detail, with a side-by-side of what changed between the versions.
+| checkout on a GET request, stock never reduced | POST with CSRF, stock taken in the same transaction |
+| JSP and JSTL includes | Thymeleaf layouts and HTMX |
+| Google Charts via `ChartServlet` | CSS bars on the dashboard |
+| WAR deployed to Tomcat | `./mvnw spring-boot:run`, embedded Tomcat |
+| no tests | unit and MockMvc tests, CI |
 
 ## How this was built
 
-Most of version 2 was written with Claude Code, with me deciding what to build and reviewing each step. [`docs/ai-review-notes.md`](docs/ai-review-notes.md) lists what I changed or pushed back on, and the bugs that testing caught in generated code. [`CLAUDE.md`](CLAUDE.md) holds the conventions any contributor, human or not, should follow.
+Version 2 was written with Claude Code; I decided what to build and reviewed each step. [`docs/ai-review-notes.md`](docs/ai-review-notes.md) lists what I changed or rejected and the bugs that testing caught. [`CLAUDE.md`](CLAUDE.md) has the conventions for working on the code.
 
 ## Credits
 
-Game names, covers and Steam data belong to their publishers and Valve. Covers are loaded from Steam's CDN, not stored here. This is a student project, not a real store: checkout doesn't take payment.
+Game names, covers and Steam data belong to their publishers and Valve. Covers load from Steam's CDN. Checkout doesn't take payment.

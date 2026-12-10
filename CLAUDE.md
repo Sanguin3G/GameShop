@@ -1,17 +1,20 @@
 # Working on GameShop
 
-Notes for anyone changing this code, people or coding agents. The README covers what the shop does and how to run it.
+Conventions for changing this code, for people and coding agents. See the README for what the shop does and how to run it.
 
 ## Commands
 
 ```sh
 docker compose up -d        # PostgreSQL on localhost:5434
 ./mvnw spring-boot:run      # app on :8080, devtools restarts it when classes change
-./mvnw test                 # needs the database up (one test boots the whole app)
+./mvnw test                 # unit tests only, no database
+./mvnw verify               # plus the *IT tests, which need the database up
 ./mvnw -q process-resources # after editing templates, CSS or JS while the app runs
 ```
 
 The running app serves templates and static files from `target/classes`, so edits under `src/main/resources` only show up after `process-resources` (or a build). Java changes need a compile, which triggers a devtools restart and signs everyone out.
+
+JVM options for `spring-boot:run` and the tests are in the `jvm.flags` property in `pom.xml`.
 
 The migrations in `db/migration` are still edited in place, since nothing is deployed yet. After changing V1 or V2, reset the database: `docker compose down -v && docker compose up -d`.
 
@@ -23,6 +26,13 @@ The migrations in `db/migration` are still edited in place, since nothing is dep
 - The locale is fixed to `en_US`. Don't let dates follow the browser.
 - HTMX requests get a fragment back, others a redirect; `Htmx.isPartial(request)` decides. Give every HTMX form a normal `action` as well, so it still posts without HTMX.
 - Steam can be slow or down. Anything from `SteamStore` must have a fallback, and Steam data never blocks the price or the buy button.
+
+## Tests
+
+- Unit tests (`*Test`) must not need the database or the network.
+- Anything that boots the app goes in an `*IT` class (Failsafe runs those in `verify`, and so does CI).
+- `*IT` tests run against the seeded database. Tests that change data put it back in `@AfterEach`. Don't make them `@Transactional` if they check a rollback: the test would share checkout's transaction and the rollback would never happen.
+- Never call Steam from a test.
 
 ## Templates
 
