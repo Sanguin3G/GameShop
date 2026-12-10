@@ -1,0 +1,88 @@
+package io.github.sanguin3g.gameshop.catalog;
+
+import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class CatalogService {
+
+    public static final int PAGE_SIZE = 8;
+    public static final int LOW_STOCK_THRESHOLD = 5;
+
+    private final ProductRepository products;
+    private final CategoryRepository categories;
+
+    // Constructor injection: the dependencies are final and the class is easy to test with mocks.
+    public CatalogService(ProductRepository products, CategoryRepository categories) {
+        this.products = products;
+        this.categories = categories;
+    }
+
+    public List<Category> categories() {
+        return categories.findAllByOrderByDisplayOrderAscNameAsc();
+    }
+
+    /** @param page zero-based page number */
+    public Page<Product> browse(Long categoryId, String search, SortOption sort, int page) {
+        String term = search == null ? "" : search.strip();
+        PageRequest request = PageRequest.of(Math.max(page, 0), PAGE_SIZE, sort.getSort());
+        return products.browse(categoryId, term, request);
+    }
+
+    public Product product(Long id) {
+        return products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+    }
+
+    public Category category(Long id) {
+        return categories.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("No category with id " + id));
+    }
+
+    public List<Product> related(Product product) {
+        return products.findTop4ByCategoryIdAndIdNotOrderByRatingDescNameAsc(
+                product.getCategory().getId(), product.getId());
+    }
+
+    public List<Product> lowStock() {
+        return products.findByStockLessThanEqualOrderByStockAscNameAsc(LOW_STOCK_THRESHOLD);
+    }
+
+    public List<Product> topRated() {
+        return products.findTop8ByOrderByRatingDescNameAsc();
+    }
+
+    @Transactional
+    public Product create(ProductForm form) {
+        Product product = new Product(form.name(), form.imageUrl(), form.price(), form.description(),
+                category(form.categoryId()), form.releaseDate(), form.rating(), form.stock());
+        return products.save(product);
+    }
+
+    @Transactional
+    public void update(Long id, ProductForm form) {
+        // No save() call needed: the product is managed inside this transaction, so Hibernate
+        // writes the changes when the transaction commits ("dirty checking").
+        product(id).update(form.name(), form.imageUrl(), form.price(), form.description(),
+                category(form.categoryId()), form.releaseDate(), form.rating(), form.stock());
+    }
+
+    /**
+     * Deletes a game that has never been ordered. Ordered games are kept for order history
+     * (the order_item foreign key is ON DELETE RESTRICT); set their stock to 0 instead.
+     */
+    @Transactional
+    public void delete(Long id) {
+        Product product = product(id);
+        try {
+            products.delete(product);
+            products.flush(); // run the DELETE now so a foreign-key error surfaces here
+        } catch (DataIntegrityViolationException e) {
+            throw new ProductInUseException(product.getName());
+        }
+    }
+}
