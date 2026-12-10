@@ -78,7 +78,7 @@
                     <ul class="feature-chips" aria-label="Features"
                         th:unless="${steam.features.empty and steam.controllerSupport == null}">
                         <li th:each="f : ${steam.features}" th:text="${f}">Online Co-op</li>
-                        <li th:if="${steam.controllerSupport != null}" th:text="${steam.controllerSupport}">Full controller support</li>
+                        <li th:if="${steam.controllerSupport != null and !steam.features.contains(steam.controllerSupport)}" th:text="${steam.controllerSupport}">Full controller support</li>
                     </ul>
                     <p class="small text-secondary mt-3 mb-0" th:if="${steam.contentNotes != null}"
                        th:text="|Content: ${steam.contentNotes}|">Content</p>
