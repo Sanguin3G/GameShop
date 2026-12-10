@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!--/* Spring Boot picks error/<status>.html (or error/5xx.html) automatically for error responses. */-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Something went wrong')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+<main class="page-shell container py-5">
+    <div class="empty-state my-5">
+        <div class="eyebrow">Error</div>
+        <h1 class="h2">Something went wrong.</h1>
+        <p>Please go back and try again.</p>
+        <a class="btn btn-primary" th:href="@{/}">Back to the catalog</a>
+    </div>
+</main>
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

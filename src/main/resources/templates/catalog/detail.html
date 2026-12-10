@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${product.name})}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell">
+    <section class="detail-hero">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <img class="detail-image" th:src="${product.imageUrl}" th:alt="|Cover art for ${product.name}|">
+                </div>
+                <div class="col-lg-6 detail-copy">
+                    <div class="eyebrow">
+                        <a class="text-reset text-decoration-none" th:href="@{/(category=${product.category.id})}"
+                           th:text="${product.category.name}">Category</a>
+                        · <span th:text="${@fmt.date(product.releaseDate)}">Jan 1, 2020</span>
+                    </div>
+                    <h1 class="display-5 fw-bold" th:text="${product.name}">Game</h1>
+                    <div class="d-flex gap-3 align-items-center mb-3">
+                        <span class="rating" th:text="|★ ${product.rating}/5|">★ 4.5/5</span>
+                        <span th:replace="~{layout :: stock(${product})}"></span>
+                    </div>
+                    <p class="lead" th:text="${product.description}">Description</p>
+                    <div class="price mb-4" th:text="${@fmt.money(product.price)}">$9.99</div>
+
+                    <!--/* Plain form post that HTMX upgrades: the message appears in #flash and the
+                           header badge updates, without leaving the page. */-->
+                    <form th:if="${product.inStock}" th:action="@{/cart/add}" method="post"
+                          hx-post="/cart/add" hx-target="#flash" hx-swap="innerHTML"
+                          class="d-flex gap-2 align-items-center">
+                        <input type="hidden" name="productId" th:value="${product.id}">
+                        <label class="visually-hidden" for="quantity">Quantity</label>
+                        <input id="quantity" name="quantity" class="form-control" type="number" min="1"
+                               th:max="${maxQuantity}" value="1" style="max-width: 90px">
+                        <button class="btn btn-accent" type="submit">Add to cart</button>
+                    </form>
+                    <button th:unless="${product.inStock}" class="btn btn-secondary" disabled>Sold out</button>
+                    <p class="small mt-2 mb-0 text-white-50" th:if="${inCart > 0}"
+                       th:text="|You already have ${inCart} in your cart.|">In cart</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="container py-5" th:unless="${related.empty}">
+        <div class="section-heading">
+            <div class="eyebrow">Keep browsing</div>
+            <h2>More from this shelf</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-sm-6 col-lg-3" th:each="p : ${related}">
+                <article th:replace="~{layout :: card(${p})}"></article>
+            </div>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

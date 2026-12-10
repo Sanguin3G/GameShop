@@ -66,6 +66,13 @@ public class Product {
         this.stock = stock;
     }
 
+    public void changeStock(int newStock) {
+        if (newStock < 0) {
+            throw new IllegalArgumentException("Stock can't be negative");
+        }
+        this.stock = newStock;
+    }
+
     public boolean isInStock() {
         return stock > 0;
     }

@@ -1,6 +1,7 @@
 package io.github.sanguin3g.gameshop.catalog;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -25,6 +26,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Page<Product> browse(@Param("categoryId") Long categoryId,
                          @Param("search") String search,
                          Pageable pageable);
+
+    /** findById plus the category, because pages show the category name and lazy loading is off in views. */
+    @EntityGraph(attributePaths = "category")
+    Optional<Product> findWithCategoryById(Long id);
 
     @EntityGraph(attributePaths = "category")
     List<Product> findTop4ByCategoryIdAndIdNotOrderByRatingDescNameAsc(Long categoryId, Long excludedId);

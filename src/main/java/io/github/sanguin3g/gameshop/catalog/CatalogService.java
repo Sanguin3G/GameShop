@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CatalogService {
 
     public static final int PAGE_SIZE = 8;
+    public static final int ADMIN_PAGE_SIZE = 20;
     public static final int LOW_STOCK_THRESHOLD = 5;
 
     private final ProductRepository products;
@@ -35,7 +36,12 @@ public class CatalogService {
     }
 
     public Product product(Long id) {
-        return products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+        return products.findWithCategoryById(id).orElseThrow(() -> new ProductNotFoundException(id));
+    }
+
+    /** All games for the admin table, by name, 20 per page. */
+    public Page<Product> adminPage(int page) {
+        return products.browse(null, "", PageRequest.of(Math.max(page, 0), ADMIN_PAGE_SIZE, SortOption.NAME.getSort()));
     }
 
     public Category category(Long id) {
@@ -69,6 +75,13 @@ public class CatalogService {
         // writes the changes when the transaction commits ("dirty checking").
         product(id).update(form.name(), form.imageUrl(), form.price(), form.description(),
                 category(form.categoryId()), form.releaseDate(), form.rating(), form.stock());
+    }
+
+    @Transactional
+    public Product changeStock(Long id, int stock) {
+        Product product = product(id);
+        product.changeStock(stock);
+        return product;
     }
 
     /**

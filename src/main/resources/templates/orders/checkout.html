@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Checkout')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell container py-5">
+    <div class="section-heading">
+        <div class="eyebrow">Almost there</div>
+        <h1>Review your order</h1>
+        <p>Signed in as <strong sec:authentication="name">user</strong>. Stock is checked again when you place the order.</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="paper-panel table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Game</th><th class="text-center">Qty</th><th class="text-end">Subtotal</th></tr></thead>
+                    <tbody>
+                    <tr th:each="line : ${view.lines}">
+                        <td>
+                            <span th:text="${line.product.name}">Game</span>
+                            <div class="small text-danger" th:if="${line.exceedsStock()}"
+                                 th:text="|Only ${line.product.stock} left|">Stock warning</div>
+                        </td>
+                        <td class="text-center" th:text="${line.quantity}">1</td>
+                        <td class="text-end" th:text="${@fmt.money(line.subtotal())}">$9.99</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="paper-panel">
+                <div class="d-flex justify-content-between"><span>Items</span><span th:text="${view.itemCount()}">1</span></div>
+                <hr>
+                <div class="d-flex justify-content-between align-items-baseline">
+                    <span class="fw-semibold">Total</span>
+                    <span class="price fs-4" th:text="${@fmt.money(view.total())}">$0.00</span>
+                </div>
+                <form th:action="@{/checkout}" method="post" class="mt-3">
+                    <button class="btn btn-accent w-100" type="submit" th:disabled="${view.hasStockProblem()}">Place order</button>
+                </form>
+                <a class="btn btn-link w-100 mt-1" th:href="@{/cart}">Back to cart</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

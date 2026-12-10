@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Manage games')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell container py-5">
+    <div class="section-heading d-flex justify-content-between align-items-end gap-3">
+        <div>
+            <div class="eyebrow">Shop admin</div>
+            <h1>Games</h1>
+            <p th:text="|${products.totalElements} games. Change a stock number and it saves on its own.|">Games</p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/admin/products/new}">Add a game</a>
+    </div>
+
+    <div class="paper-panel table-responsive">
+        <table class="table table-striped mb-0">
+            <thead><tr><th>Game</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${products.content}">
+                <td>
+                    <div class="d-flex align-items-center gap-3">
+                        <img th:src="${p.imageUrl}" width="96" height="45" th:alt="${p.name}">
+                        <a th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a>
+                    </div>
+                </td>
+                <td th:text="${p.category.name}">Category</td>
+                <td th:text="${@fmt.money(p.price)}">$9.99</td>
+                <td>
+                    <!--/* Inline edit: HTMX posts the new number when it changes and shows "Saved". */-->
+                    <form th:action="@{/admin/products/{id}/stock(id=${p.id})}" method="post"
+                          class="d-flex align-items-center gap-2"
+                          th:attr="hx-post=@{/admin/products/{id}/stock(id=${p.id})}"
+                          hx-trigger="change" th:hx-target="|#stock-status-${p.id}|" hx-swap="innerHTML">
+                        <label class="visually-hidden" th:for="|stock-${p.id}|">Stock</label>
+                        <input class="form-control form-control-sm stock-input" type="number" min="0" name="stock"
+                               th:id="|stock-${p.id}|" th:value="${p.stock}">
+                        <span class="stock-status" th:id="|stock-status-${p.id}|"></span>
+                    </form>
+                </td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/products/{id}/edit(id=${p.id})}">Edit</a>
+                    <form th:action="@{/admin/products/{id}/delete(id=${p.id})}" method="post" class="d-inline"
+                          th:data-confirm="|Delete ${p.name}?|">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="d-flex justify-content-center mt-4" aria-label="Pages" th:if="${products.totalPages > 1}">
+        <ul class="pagination">
+            <li class="page-item" th:each="i : ${#numbers.sequence(1, products.totalPages)}"
+                th:classappend="${i == products.number + 1} ? 'active'">
+                <a class="page-link" th:href="@{/admin/products(page=${i})}" th:text="${i}">1</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+
+<th:block th:fragment="stockStatus"><span th:text="${message}">Saved</span></th:block>
+</body>
+</html>

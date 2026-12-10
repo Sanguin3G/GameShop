@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Dashboard')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell container py-5">
+    <div class="section-heading d-flex justify-content-between align-items-end gap-3">
+        <div>
+            <div class="eyebrow">Shop admin</div>
+            <h1>Dashboard</h1>
+            <p>What needs restocking, and what is selling.</p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/admin/products/new}">Add a game</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="paper-panel h-100">
+                <h2 class="h5">Low stock <span class="text-secondary fw-normal">(5 or fewer)</span></h2>
+                <p class="text-secondary mb-0" th:if="${lowStock.empty}">Everything is well stocked.</p>
+                <table class="table mb-0" th:unless="${lowStock.empty}">
+                    <tbody>
+                    <tr th:each="p : ${lowStock}">
+                        <td th:text="${p.name}">Game</td>
+                        <td><span th:replace="~{layout :: stock(${p})}"></span></td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/products/{id}/edit(id=${p.id})}">Restock</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="paper-panel h-100">
+                <h2 class="h5">Best sellers</h2>
+                <p class="text-secondary mb-0" th:if="${bestSellers.empty}">No orders yet.</p>
+                <div th:each="s : ${bestSellers}" class="mb-3">
+                    <div class="d-flex justify-content-between small">
+                        <span class="fw-semibold" th:text="${s.productName}">Game</span>
+                        <span class="text-secondary" th:text="|${s.unitsSold} sold · ${@fmt.money(s.revenue)}|">3 sold</span>
+                    </div>
+                    <!--/* A plain CSS bar instead of a chart library: width = share of the top seller. */-->
+                    <div class="stat-bar"><span th:style="|width: ${s.unitsSold * 100 / topUnits}%|"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="paper-panel">
+                <h2 class="h5">Top rated</h2>
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead><tr><th>Game</th><th>Rating</th><th>Price</th><th>Stock</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${topRated}">
+                            <td><a th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a></td>
+                            <td class="rating" th:text="|★ ${p.rating}|">★ 5</td>
+                            <td th:text="${@fmt.money(p.price)}">$9.99</td>
+                            <td th:text="${p.stock}">10</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

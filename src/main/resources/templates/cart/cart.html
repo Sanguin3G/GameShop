@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Your cart')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell container py-5">
+    <div class="section-heading">
+        <div class="eyebrow">Your little stack of possibilities</div>
+        <h1>Shopping cart</h1>
+        <p>Take your time. You only need to sign in when you check out.</p>
+    </div>
+
+    <div id="cart-panel" th:fragment="panel">
+        <div class="empty-state" th:if="${view.empty}">
+            <h3>Your cart is taking a quiet moment.</h3>
+            <p>Add a game from its details page and it will appear here.</p>
+            <a class="btn btn-primary" th:href="@{/}">Browse games</a>
+        </div>
+
+        <th:block th:unless="${view.empty}">
+            <div class="paper-panel table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead>
+                    <tr><th>Game</th><th>Price</th><th>Quantity</th><th class="text-end">Subtotal</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="line : ${view.lines}">
+                        <td>
+                            <a class="d-flex align-items-center gap-3 text-reset text-decoration-none"
+                               th:href="@{/games/{id}(id=${line.product.id})}">
+                                <img th:src="${line.product.imageUrl}" width="120" height="56" th:alt="${line.product.name}">
+                                <strong th:text="${line.product.name}">Game</strong>
+                            </a>
+                            <div class="small text-danger mt-1" th:if="${line.exceedsStock()}"
+                                 th:text="${line.product.stock == 0} ? 'Sold out since you added it.' : |Only ${line.product.stock} left. Lower the quantity to check out.|">
+                                Stock warning
+                            </div>
+                        </td>
+                        <td th:text="${@fmt.money(line.product.price)}">$9.99</td>
+                        <td>
+                            <!--/* One form, three buttons: each button sends its own quantity.
+                                   HTMX swaps the whole panel so totals and warnings stay correct. */-->
+                            <form th:action="@{/cart/update}" method="post" class="qty-stepper"
+                                  hx-post="/cart/update" hx-target="#cart-panel" hx-swap="outerHTML">
+                                <input type="hidden" name="productId" th:value="${line.product.id}">
+                                <button class="btn btn-sm btn-outline-primary" type="submit" name="quantity"
+                                        th:value="${line.quantity - 1}" aria-label="One less">−</button>
+                                <span class="qty" th:text="${line.quantity}">1</span>
+                                <button class="btn btn-sm btn-outline-primary" type="submit" name="quantity"
+                                        th:value="${line.quantity + 1}" aria-label="One more">+</button>
+                                <button class="btn btn-sm btn-link text-danger ms-2" type="submit" name="quantity"
+                                        value="0">Remove</button>
+                            </form>
+                        </td>
+                        <td class="text-end fw-semibold" th:text="${@fmt.money(line.subtotal())}">$9.99</td>
+                        <td></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="paper-panel mt-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <a class="btn btn-outline-primary" th:href="@{/}">Continue shopping</a>
+                <div class="text-md-end">
+                    <div class="text-secondary" th:text="|Order total (${view.itemCount()} item${view.itemCount() == 1 ? '' : 's'})|">Order total</div>
+                    <div class="price fs-3" th:text="${@fmt.money(view.total())}">$0.00</div>
+                    <a class="btn btn-accent mt-2" th:href="@{/checkout}"
+                       th:classappend="${view.hasStockProblem()} ? 'disabled'">Check out</a>
+                </div>
+            </div>
+        </th:block>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

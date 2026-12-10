@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Sign in')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="paper-panel">
+                <div class="eyebrow">Welcome back</div>
+                <h1 class="h2 mb-3">Sign in</h1>
+
+                <div class="alert alert-danger" th:if="${param.error}">Wrong username or password.</div>
+                <div class="alert alert-success" th:if="${param.logout}">You have been signed out.</div>
+
+                <!--/* Spring Security handles this POST (username, password, remember-me). */-->
+                <form th:action="@{/login}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label" for="username">Username</label>
+                        <input class="form-control" id="username" name="username" th:value="${username}"
+                               autocomplete="username" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Password</label>
+                        <input class="form-control" id="password" name="password" type="password"
+                               autocomplete="current-password" required>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" id="remember-me" name="remember-me" type="checkbox">
+                        <label class="form-check-label" for="remember-me">Keep me signed in for 2 weeks</label>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Sign in</button>
+                </form>
+                <p class="mt-3 mb-0 text-secondary">New here? <a th:href="@{/register}">Create an account</a></p>
+            </div>
+            <p class="small text-secondary mt-3">Demo accounts: <code>admin@gamestore.com</code> / <code>admin123</code>,
+                <code>maya.chen</code> / <code>gamer123</code></p>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

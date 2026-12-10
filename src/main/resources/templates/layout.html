@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!--/* Shared page parts. Each page pulls them in with th:replace="~{layout :: head('Title')}" etc. */-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | GameShop'">GameShop</title>
+    <meta name="csrf-header" th:content="${_csrf?.headerName}">
+    <meta name="csrf-token" th:content="${_csrf?.token}">
+    <link rel="icon" href="https://cdn.cloudflare.steamstatic.com/steam/apps/1145360/header.jpg">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+
+<body>
+
+<th:block th:fragment="header">
+    <header class="site-header">
+        <div class="container">
+            <nav class="navbar navbar-expand-lg">
+                <a class="navbar-brand brand-mark" th:href="@{/}"><span class="brand-icon">✦</span> GameShop</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" th:href="@{/}">Browse</a></li>
+                        <li class="nav-item"><a class="nav-link" th:href="@{/about}">About</a></li>
+                        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin}">Dashboard</a></li>
+                        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/products}">Games</a></li>
+                        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/accounts}">Accounts</a></li>
+                    </ul>
+                    <form th:action="@{/}" method="get" class="search-box me-lg-3 mb-3 mb-lg-0" role="search">
+                        <label class="visually-hidden" for="site-search">Search games</label>
+                        <input id="site-search" name="q" type="search" placeholder="Search games..." autocomplete="off">
+                        <button type="submit" aria-label="Search">⌕</button>
+                    </form>
+                    <div class="d-flex align-items-center gap-2">
+                        <a th:href="@{/cart}" class="cart-link">
+                            Cart <span id="cart-count" class="cart-count" th:text="${cartCount} ?: 0">0</span>
+                        </a>
+                        <div class="dropdown" sec:authorize="isAuthenticated()">
+                            <button class="btn account-chip dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                                    aria-expanded="false" sec:authentication="name">user</button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" th:href="@{/account}">Account</a></li>
+                                <li><a class="dropdown-item" th:href="@{/orders}">My orders</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form th:action="@{/logout}" method="post">
+                                        <button class="dropdown-item" type="submit">Sign out</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                        <th:block sec:authorize="!isAuthenticated()">
+                            <a th:href="@{/login}" class="btn btn-outline-primary">Sign in</a>
+                            <a th:href="@{/register}" class="btn btn-primary">Join</a>
+                        </th:block>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+    <!--/* Flash messages. HTMX also puts error messages here (WebAdvice retargets to #flash). */-->
+    <div id="flash" class="container" aria-live="polite">
+        <th:block th:replace="~{layout :: messages}"></th:block>
+    </div>
+</th:block>
+
+<th:block th:fragment="messages">
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show mt-3" role="status">
+        <span th:text="${success}">Done.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+        <span th:text="${error}">Something went wrong.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</th:block>
+
+<!--/* Sent along with HTMX responses to refresh the badge in the header (out-of-band swap). */-->
+<span th:fragment="cartCountOob" id="cart-count" class="cart-count" hx-swap-oob="true"
+      th:text="${cartCount}">0</span>
+
+<span th:fragment="stock(p)" class="stock-badge"
+      th:classappend="${p.stock == 0} ? 'out' : (${p.lowStock} ? 'low' : 'ok')"
+      th:text="${p.stock == 0} ? 'Sold out' : (${p.lowStock} ? 'Only ' + ${p.stock} + ' left' : 'In stock')">In stock</span>
+
+<article th:fragment="card(p)" class="product-card">
+    <img th:src="${p.imageUrl}" th:alt="|Cover art for ${p.name}|" loading="lazy">
+    <div class="card-body">
+        <div class="meta mb-1" th:text="|${p.category.name} · ${@fmt.date(p.releaseDate)}|">Action · Jan 1, 2020</div>
+        <h5 th:text="${p.name}">Game</h5>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="rating" th:text="|★ ${p.rating}/5|">★ 4.5/5</span>
+            <span th:replace="~{layout :: stock(${p})}"></span>
+        </div>
+        <div class="price" th:text="${@fmt.money(p.price)}">$9.99</div>
+    </div>
+    <div class="card-footer p-3 pt-0">
+        <a class="btn btn-outline-primary w-100" th:href="@{/games/{id}(id=${p.id})}">View details</a>
+    </div>
+</article>
+
+<th:block th:fragment="footer">
+    <footer class="site-footer">
+        <div class="container d-flex flex-column flex-md-row justify-content-between gap-3">
+            <div>
+                <div class="footer-brand">GameShop</div>
+                <small>Good games, sensible shelves, no mysterious launcher required.</small>
+            </div>
+            <div class="d-flex gap-3 align-items-center">
+                <a th:href="@{/about}">About</a>
+                <a th:href="@{/}">Browse games</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/orders}">My orders</a>
+            </div>
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</th:block>
+
+</body>
+</html>

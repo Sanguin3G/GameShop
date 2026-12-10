@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('About')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell">
+    <section class="hero">
+        <div class="container">
+            <div class="eyebrow">A small shop with good taste</div>
+            <h1 class="display-5">GameShop is here to make browsing feel like browsing.</h1>
+            <p>We keep the catalog focused, the descriptions useful, and the shelves free of the digital equivalent of a junk drawer.</p>
+        </div>
+    </section>
+    <section class="container py-5">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="paper-panel h-100">
+                    <div class="eyebrow">01</div>
+                    <h2>Discover</h2>
+                    <p class="text-secondary">Search as you type, sort by rating, price or release date, or browse a category when you know the mood but not the title.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="paper-panel h-100">
+                    <div class="eyebrow">02</div>
+                    <h2>Choose</h2>
+                    <p class="text-secondary">Every game gets a clear image, a useful summary, a release date, a rating, and an honest stock count.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="paper-panel h-100">
+                    <div class="eyebrow">03</div>
+                    <h2>Play</h2>
+                    <p class="text-secondary">Fill your cart without an account, sign in at checkout, and find every order in your history afterwards.</p>
+                </div>
+            </div>
+        </div>
+        <div class="text-center mt-5"><a class="btn btn-primary" th:href="@{/}">Browse the catalog</a></div>
+    </section>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

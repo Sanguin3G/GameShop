@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Accounts')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell container py-5">
+    <div class="section-heading">
+        <div class="eyebrow">Shop admin</div>
+        <h1>Accounts</h1>
+        <p>You can't change your own role or remove your own account.</p>
+    </div>
+
+    <div class="paper-panel table-responsive">
+        <table class="table table-striped mb-0">
+            <thead><tr><th>Username</th><th>Joined</th><th>Role</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${accounts}" th:with="me=${a.username.equalsIgnoreCase(#authentication.name)}">
+                <td>
+                    <span th:text="${a.username}">user</span>
+                    <span class="badge text-bg-secondary ms-1" th:if="${me}">you</span>
+                </td>
+                <td th:text="${@fmt.dateTime(a.createdAt)}">2026</td>
+                <td>
+                    <form th:action="@{/admin/accounts/{id}/role(id=${a.id})}" method="post" class="d-flex gap-2">
+                        <label class="visually-hidden" th:for="|role-${a.id}|">Role</label>
+                        <select class="form-select form-select-sm w-auto" name="role" th:id="|role-${a.id}|" th:disabled="${me}">
+                            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == a.role}">ROLE</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary" type="submit" th:disabled="${me}">Save</button>
+                    </form>
+                </td>
+                <td class="text-end">
+                    <form th:action="@{/admin/accounts/{id}/delete(id=${a.id})}" method="post" th:unless="${me}"
+                          th:data-confirm="|Remove ${a.username} and their orders?|">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('My orders')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell container py-5">
+    <div class="section-heading">
+        <div class="eyebrow">Order history</div>
+        <h1>My orders</h1>
+    </div>
+
+    <div class="empty-state" th:if="${orders.empty}">
+        <h3>No orders yet.</h3>
+        <p>When you check out, your orders show up here.</p>
+        <a class="btn btn-primary" th:href="@{/}">Browse games</a>
+    </div>
+
+    <div class="paper-panel table-responsive" th:unless="${orders.empty}">
+        <table class="table table-striped mb-0">
+            <thead><tr><th>Order</th><th>Placed</th><th class="text-center">Items</th><th class="text-end">Total</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="o : ${orders}">
+                <td th:text="|#${o.id}|">#1</td>
+                <td th:text="${@fmt.dateTime(o.createdAt)}">Jan 1, 2026</td>
+                <td class="text-center" th:text="${o.itemCount}">1</td>
+                <td class="text-end fw-semibold" th:text="${@fmt.money(o.totalAmount)}">$9.99</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/orders/{id}(id=${o.id})}">Details</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

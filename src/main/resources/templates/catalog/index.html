@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Browse games')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main class="page-shell">
+    <section class="hero" th:unless="${query.filtered}">
+        <div class="container">
+            <div class="eyebrow">A well-curated digital shelf</div>
+            <h1 class="display-4">Find the next game you’ll happily lose a weekend to.</h1>
+            <p>Big adventures, clever indies, and a few excellent excuses to postpone doing the dishes.</p>
+            <a class="btn btn-accent mt-2" href="#catalog">Explore the catalog</a>
+        </div>
+    </section>
+
+    <nav class="category-bar" aria-label="Categories">
+        <div class="container">
+            <ul class="nav flex-nowrap overflow-auto gap-1">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="${query.categoryUrl(null)}"
+                       th:classappend="${query.category == null} ? 'active'">All games</a>
+                </li>
+                <li class="nav-item" th:each="c : ${categories}">
+                    <a class="nav-link text-nowrap" th:href="${query.categoryUrl(c.id)}" th:text="${c.name}"
+                       th:classappend="${c.id == query.category} ? 'active'">Category</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <section id="catalog" class="container py-3">
+        <!--/* Live search: HTMX sends this form as you type (300 ms pause) or change the sort,
+               and swaps in only the #results fragment. Without JavaScript it is a normal GET form. */-->
+        <form class="catalog-toolbar mt-4" th:action="@{/}" method="get" role="search"
+              hx-get="/" hx-target="#results" hx-swap="outerHTML" hx-push-url="true"
+              hx-trigger="submit, input changed delay:300ms from:#q, change from:#sort">
+            <input type="hidden" name="category" th:if="${query.category != null}" th:value="${query.category}">
+            <div class="search-box">
+                <label class="visually-hidden" for="q">Search games</label>
+                <input id="q" name="q" type="search" th:value="${query.q}" placeholder="Search by name..." autocomplete="off">
+                <button type="submit" aria-label="Search">⌕</button>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <label for="sort" class="text-secondary small">Sort by</label>
+                <select id="sort" name="sort" class="form-select">
+                    <option th:each="s : ${sortOptions}" th:value="${s.name()}" th:text="${s.label}"
+                            th:selected="${s == query.sort}">Top rated</option>
+                </select>
+            </div>
+        </form>
+
+        <div id="results" th:fragment="results">
+            <div class="section-heading">
+                <th:block th:if="${!query.q.isEmpty()}">
+                    <div class="eyebrow">Search results</div>
+                    <h2 th:text="|Games matching “${query.q}”|">Games matching</h2>
+                </th:block>
+                <th:block th:if="${query.q.isEmpty() and currentCategory != null}">
+                    <div class="eyebrow">Category shelf</div>
+                    <h2 th:text="${currentCategory.name}">Category</h2>
+                </th:block>
+                <th:block th:if="${!query.filtered}">
+                    <div class="eyebrow">Freshly arranged</div>
+                    <h2>On the shelf</h2>
+                </th:block>
+                <p th:text="|${results.totalElements} game${results.totalElements == 1 ? '' : 's'}|
+                            + (${currentCategory != null and !query.q.isEmpty()} ? ' in ' + ${currentCategory.name} : '')">18 games</p>
+            </div>
+
+            <div class="empty-state" th:if="${results.empty}">
+                <h3>No games found</h3>
+                <p>Try a broader search or wander back to the full catalog.</p>
+                <a class="btn btn-outline-primary" th:href="@{/}">Show all games</a>
+            </div>
+
+            <div class="row g-4" th:unless="${results.empty}">
+                <div class="col-sm-6 col-lg-3" th:each="p : ${results.content}">
+                    <article th:replace="~{layout :: card(${p})}"></article>
+                </div>
+            </div>
+
+            <nav class="d-flex justify-content-center mt-5" aria-label="Catalog pages" th:if="${results.totalPages > 1}">
+                <ul class="pagination">
+                    <li class="page-item" th:each="i : ${#numbers.sequence(1, results.totalPages)}"
+                        th:classappend="${i == query.page} ? 'active'">
+                        <a class="page-link" th:href="${query.pageUrl(i)}" th:text="${i}"
+                           th:attr="hx-get=${query.pageUrl(i)}"
+                           hx-target="#results" hx-swap="outerHTML show:#catalog:top" hx-push-url="true">1</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>
