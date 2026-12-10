@@ -1,6 +1,7 @@
 package io.github.sanguin3g.gameshop.catalog;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -56,6 +57,10 @@ public class CatalogService {
 
     public List<Product> lowStock() {
         return products.findByStockLessThanEqualOrderByStockAscNameAsc(LOW_STOCK_THRESHOLD);
+    }
+
+    public Optional<Product> findBySteamAppId(int appId) {
+        return products.findBySteamAppId(appId);
     }
 
     public List<Product> staffPicks() {

@@ -44,3 +44,46 @@ document.addEventListener('submit', (event) => {
     media.addEventListener('change', () => apply(saved()));
     document.addEventListener('DOMContentLoaded', () => apply(saved()));
 })();
+
+// "Read more" buttons: data-expand="#id" toggles the target open and closed.
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-expand]');
+    if (!button) return;
+    const target = document.querySelector(button.dataset.expand);
+    const open = target.classList.toggle('expanded');
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Show less' : 'Read the full description';
+});
+
+// Steam trailers are HLS streams. Safari plays them natively; other browsers get hls.js,
+// loaded only when a page has a trailer, and the video only downloads once someone presses play.
+(() => {
+    let hlsLoading;
+    const loadHls = () => hlsLoading ??= new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.6/dist/hls.min.js';
+        script.onload = () => resolve(window.Hls);
+        script.onerror = reject;
+        document.head.append(script);
+    });
+
+    const setUp = (video) => {
+        const source = video.dataset.hls;
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = source;
+            return;
+        }
+        loadHls().then((Hls) => {
+            if (!Hls.isSupported()) return;
+            const hls = new Hls({ autoStartLoad: false });
+            hls.loadSource(source);
+            hls.attachMedia(video);
+            video.addEventListener('play', () => hls.startLoad(), { once: true });
+        }).catch(() => video.closest('figure')?.remove());
+    };
+
+    // htmx.onLoad runs for the first page and for every piece HTMX swaps in (the Steam panel).
+    document.addEventListener('DOMContentLoaded', () => {
+        window.htmx?.onLoad((root) => root.querySelectorAll?.('video[data-hls]').forEach(setUp));
+    });
+})();

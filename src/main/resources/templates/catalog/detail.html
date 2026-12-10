@@ -46,6 +46,12 @@
         </div>
     </section>
 
+    <!--/* Filled after the page loads (CatalogController#steamPanel), so Steam never slows this page down. */-->
+    <div th:if="${product.steamAppId != null}" th:attr="hx-get=@{/games/{id}/steam(id=${product.id})}"
+         hx-trigger="load" hx-swap="outerHTML">
+        <div class="container text-secondary small py-3">Checking Steam for live numbers...</div>
+    </div>
+
     <section class="container py-4" th:unless="${related.empty}">
         <div class="section-heading">
             <h2 th:text="|More ${product.category.name.toLowerCase()} games|">More games</h2>

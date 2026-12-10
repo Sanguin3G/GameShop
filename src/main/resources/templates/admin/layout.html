@@ -51,6 +51,56 @@
         </div>
         <th:block th:replace="${content}"></th:block>
     </div>
+
+    <!--/* The right-hand rail: facts about the shop, the same on every admin page (ShopRail). */-->
+    <aside class="admin-rail" aria-label="Shop at a glance">
+        <section>
+            <h2>Running on</h2>
+            <ul class="rail-list">
+                <li><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#store}"/></svg>
+                    <span th:text="${rail.java}">Java 25</span></li>
+                <li><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#history}"/></svg>
+                    <span th:text="${rail.springBoot}">Spring Boot 4</span></li>
+                <li><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#shelf}"/></svg>
+                    <span th:text="${rail.database}">PostgreSQL 17</span></li>
+                <li><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#games}"/></svg>
+                    <span>Steam</span>
+                    <span class="value" th:text="|${rail.onSteam} of ${rail.games} linked|">76 of 76</span></li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Shelves</h2>
+            <div class="rail-total">
+                <span th:text="|${rail.games} games|">76 games</span>
+                <span class="text-secondary" th:text="|${rail.percent(rail.plenty)}% well stocked|">90%</span>
+            </div>
+            <div class="rail-bar" role="img"
+                 th:aria-label="|${rail.plenty} well stocked, ${rail.lowStock} low, ${rail.soldOut} sold out|">
+                <span class="plenty" th:style="|width: ${rail.percent(rail.plenty)}%|"></span>
+                <span class="low" th:style="|width: ${rail.percent(rail.lowStock)}%|"></span>
+                <span class="out" th:style="|width: ${rail.percent(rail.soldOut)}%|"></span>
+            </div>
+            <ul class="rail-list rail-legend">
+                <li><span class="key plenty"></span> More than 5 copies
+                    <span class="value" th:text="${rail.plenty}">68</span><span class="pct" th:text="|${rail.percent(rail.plenty)}%|">90%</span></li>
+                <li><span class="key low"></span> 5 or fewer
+                    <span class="value" th:text="${rail.lowStock}">6</span><span class="pct" th:text="|${rail.percent(rail.lowStock)}%|">8%</span></li>
+                <li><span class="key out"></span> Sold out
+                    <span class="value" th:text="${rail.soldOut}">2</span><span class="pct" th:text="|${rail.percent(rail.soldOut)}%|">2%</span></li>
+            </ul>
+            <a class="more-link small" th:href="@{/admin/products}">Restock <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+        </section>
+
+        <section>
+            <h2>Today</h2>
+            <ul class="rail-list">
+                <li>Orders <span class="value" th:text="${rail.ordersToday}">2</span></li>
+                <li>Revenue <span class="value" th:text="${rail.ordersToday == 0} ? '$0.00' : ${@fmt.money(rail.revenueToday)}">$59.98</span></li>
+                <li>Orders this week <span class="value" th:text="${rail.ordersThisWeek}">11</span></li>
+            </ul>
+        </section>
+    </aside>
 </div>
 
 <footer class="admin-status">

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: shell('Add from Steam', 'games', ~{::main})}">
+<body>
+<main>
+    <div class="admin-head">
+        <div>
+            <h1>Add a game from Steam</h1>
+            <p>Paste the game's Steam store link. The name, cover, description, release date and regular price
+                come from Steam; you set the shelf, rating and stock before saving.</p>
+        </div>
+        <a class="btn btn-outline-primary" th:href="@{/admin/products/new}">Add by hand instead</a>
+    </div>
+
+    <form class="panel" th:action="@{/admin/products/import}" method="post" style="max-width: 46rem">
+        <label class="form-label" for="steamLink">Steam store link or app id</label>
+        <div class="d-flex gap-2">
+            <input class="form-control" id="steamLink" name="steamLink" required autofocus
+                   th:value="${steamLink}" th:classappend="${error} ? 'is-invalid'"
+                   placeholder="https://store.steampowered.com/app/548430/Deep_Rock_Galactic/">
+            <button class="btn btn-primary text-nowrap" type="submit">Look it up</button>
+        </div>
+        <div class="invalid-feedback d-block" th:if="${error}" th:text="${error}">Error</div>
+        <div class="form-text">Games already in the shop open their edit page instead of being added twice.</div>
+    </form>
+</main>
+</body>
+</html>

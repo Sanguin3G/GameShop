@@ -2,6 +2,8 @@ package io.github.sanguin3g.gameshop.catalog;
 
 import io.github.sanguin3g.gameshop.cart.Cart;
 import io.github.sanguin3g.gameshop.cart.CartService;
+import io.github.sanguin3g.gameshop.steam.SteamException;
+import io.github.sanguin3g.gameshop.steam.SteamStore;
 import io.github.sanguin3g.gameshop.web.Htmx;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,10 +19,12 @@ public class CatalogController {
 
     private final CatalogService catalog;
     private final Cart cart;
+    private final SteamStore steam;
 
-    public CatalogController(CatalogService catalog, Cart cart) {
+    public CatalogController(CatalogService catalog, Cart cart, SteamStore steam) {
         this.catalog = catalog;
         this.cart = cart;
+        this.steam = steam;
     }
 
     /**
@@ -56,6 +60,23 @@ public class CatalogController {
         model.addAttribute("inCart", cart.quantityOf(id));
         model.addAttribute("maxQuantity", Math.min(product.getStock(), CartService.MAX_PER_PRODUCT));
         return "catalog/detail";
+    }
+
+    /**
+     * The live Steam panel on a game page. The page asks for it with HTMX after it has loaded,
+     * so the page itself never waits on Steam; if Steam is down, the panel just says so.
+     */
+    @GetMapping("/games/{id}/steam")
+    public String steamPanel(@PathVariable Long id, Model model) {
+        Product product = catalog.product(id);
+        if (product.getSteamAppId() != null) {
+            try {
+                model.addAttribute("steam", steam.details(product.getSteamAppId()));
+            } catch (SteamException e) {
+                model.addAttribute("steamDown", true);
+            }
+        }
+        return "catalog/steam-panel";
     }
 
     @GetMapping("/about")

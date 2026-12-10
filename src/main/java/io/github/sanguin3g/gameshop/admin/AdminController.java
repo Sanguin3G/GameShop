@@ -9,6 +9,10 @@ import io.github.sanguin3g.gameshop.catalog.ProductForm;
 import io.github.sanguin3g.gameshop.catalog.ProductInUseException;
 import io.github.sanguin3g.gameshop.order.OrderService;
 import io.github.sanguin3g.gameshop.order.ProductSales;
+import io.github.sanguin3g.gameshop.catalog.Category;
+import io.github.sanguin3g.gameshop.steam.SteamException;
+import io.github.sanguin3g.gameshop.steam.SteamGame;
+import io.github.sanguin3g.gameshop.steam.SteamStore;
 import io.github.sanguin3g.gameshop.web.Htmx;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -34,19 +38,23 @@ public class AdminController {
     private final OrderService orders;
     private final AccountService accounts;
     private final DashboardService dashboard;
+    private final SteamStore steam;
 
     public AdminController(CatalogService catalog, OrderService orders, AccountService accounts,
-                           DashboardService dashboard) {
+                           DashboardService dashboard, SteamStore steam) {
         this.catalog = catalog;
         this.orders = orders;
         this.accounts = accounts;
         this.dashboard = dashboard;
+        this.steam = steam;
     }
 
-    /** The sidebar badge on "Games": how many are at 5 copies or fewer. Added to every admin page. */
-    @ModelAttribute("lowStockCount")
-    public long lowStockCount() {
-        return catalog.lowStock().size();
+    /** The right-hand rail, and the sidebar badge on "Games". Added to every admin page. */
+    @ModelAttribute
+    public void shell(Model model) {
+        ShopRail rail = dashboard.rail();
+        model.addAttribute("rail", rail);
+        model.addAttribute("lowStockCount", rail.lowStock() + rail.soldOut());
     }
 
     @GetMapping
@@ -86,6 +94,71 @@ public class AdminController {
     @GetMapping("/products/new")
     public String newProduct(Model model) {
         return showForm(model, ProductForm.empty(), null);
+    }
+
+    // ---- Steam ----
+
+    @GetMapping("/products/import")
+    public String importPage() {
+        return "admin/steam-import";
+    }
+
+    /** Looks the game up on Steam and opens the usual form, filled in, for the admin to check and save. */
+    @PostMapping("/products/import")
+    public String importFromSteam(@RequestParam String steamLink, Model model, RedirectAttributes flash) {
+        try {
+            int appId = SteamStore.parseAppId(steamLink);
+            var existing = catalog.findBySteamAppId(appId);
+            if (existing.isPresent()) {
+                flash.addFlashAttribute("success", existing.get().getName() + " is already in the shop.");
+                return "redirect:/admin/products/" + existing.get().getId() + "/edit";
+            }
+            SteamGame game = steam.fetch(appId);
+            var form = new ProductForm(game.name(), game.imageUrl(), game.price(), guessCategory(game),
+                    game.releaseDate(), null, 0, game.description(), false, appId);
+            model.addAttribute("fromSteam", game);
+            return showForm(model, form, null);
+        } catch (SteamException e) {
+            model.addAttribute("steamLink", steamLink);
+            model.addAttribute("error", e.getMessage());
+            return "admin/steam-import";
+        }
+    }
+
+    /** Refills name, cover, description and release date from Steam. Price, stock and rating stay the shop's own. */
+    @PostMapping("/products/{id}/steam")
+    public String refreshFromSteam(@PathVariable Long id, Model model, RedirectAttributes flash) {
+        Product product = catalog.product(id);
+        if (product.getSteamAppId() == null) {
+            flash.addFlashAttribute("error", "Add the game's Steam app id first.");
+            return "redirect:/admin/products/" + id + "/edit";
+        }
+        try {
+            SteamGame game = steam.fetch(product.getSteamAppId());
+            var current = ProductForm.from(product);
+            var form = new ProductForm(game.name(), game.imageUrl(), current.price(), current.categoryId(),
+                    game.releaseDate() != null ? game.releaseDate() : current.releaseDate(), current.rating(),
+                    current.stock(), game.description(), current.staffPick(), current.steamAppId());
+            model.addAttribute("fromSteam", game);
+            return showForm(model, form, id);
+        } catch (SteamException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/admin/products/" + id + "/edit";
+        }
+    }
+
+    /** Steam genres to this shop's shelves. The first match wins, so the more specific genres come first. */
+    private Long guessCategory(SteamGame game) {
+        var shelfFor = java.util.Map.of("RPG", "Role-playing", "Strategy", "Strategy", "Racing", "Racing",
+                "Simulation", "Simulation", "Action", "Action", "Adventure", "Adventure", "Indie", "Indie");
+        var order = List.of("RPG", "Strategy", "Racing", "Simulation", "Action", "Adventure", "Indie");
+        return order.stream()
+                .filter(game.genres()::contains)
+                .map(shelfFor::get)
+                .flatMap(name -> catalog.categories().stream().filter(c -> c.getName().equals(name)))
+                .map(Category::getId)
+                .findFirst()
+                .orElse(null);
     }
 
     @PostMapping("/products")

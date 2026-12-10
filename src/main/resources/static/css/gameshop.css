@@ -1,8 +1,8 @@
 /*
  * GameShop 2 styles, on top of Bootstrap 5.3.
  *
- * Idea: a small game shop at night. Cobalt shelves, navy ink, and one loud thing: the yellow
- * price sticker you'd find on a boxed game. Light and dark themes share every rule below;
+ * Idea: a corner game shop. Kraft-paper boxes, walnut shelves, a bottle-green till, and one
+ * loud thing: the yellow price sticker you'd find on a boxed game. Light and dark themes share every rule below;
  * only the tokens change. The theme is chosen in the header (system / light / dark).
  */
 
@@ -10,47 +10,47 @@
 
 :root,
 [data-bs-theme="light"] {
-    --gs-bg: #edf0f7;          /* mist */
-    --gs-surface: #ffffff;
-    --gs-surface-2: #e2e7f2;
-    --gs-ink: #151a33;         /* navy ink */
-    --gs-muted: #565e7e;
-    --gs-line: #d3d9e8;
-    --gs-primary: #2c46d1;     /* cobalt */
-    --gs-primary-hover: #2136a8;
-    --gs-on-primary: #ffffff;
-    --gs-primary-soft: #dde3ff;
+    --gs-bg: #ecdfcc;          /* kraft box */
+    --gs-surface: #fbf6ef;     /* price card */
+    --gs-surface-2: #e3d3bd;
+    --gs-ink: #2b2118;         /* dark roast */
+    --gs-muted: #6c5a48;
+    --gs-line: #d6c3aa;
+    --gs-primary: #1e6b52;     /* bottle green */
+    --gs-primary-hover: #155240;
+    --gs-on-primary: #fbf6ef;
+    --gs-primary-soft: #d3e6d9;
     --gs-sticker: #ffc531;     /* price sticker */
-    --gs-on-sticker: #2a2100;
-    --gs-ok: #17805a;
-    --gs-ok-soft: #dcf2e8;
-    --gs-warn: #8f5300;
-    --gs-warn-soft: #fdecc9;
-    --gs-bad: #c43744;
-    --gs-bad-soft: #fbe1e3;
-    --gs-shadow: 0 1px 0 rgba(21, 26, 51, .05), 0 14px 28px -18px rgba(21, 26, 51, .45);
-    --gs-cover-shadow: 0 18px 40px -16px rgba(21, 26, 51, .55);
+    --gs-on-sticker: #2b2100;
+    --gs-ok: #1f7a4a;
+    --gs-ok-soft: #d6ecdb;
+    --gs-warn: #8a5600;
+    --gs-warn-soft: #f6e0b0;
+    --gs-bad: #b3362a;
+    --gs-bad-soft: #f5d9d1;
+    --gs-shadow: 0 1px 0 rgba(43, 33, 24, .06), 0 14px 28px -18px rgba(60, 40, 20, .45);
+    --gs-cover-shadow: 0 18px 40px -16px rgba(60, 40, 20, .55);
 }
 
 [data-bs-theme="dark"] {
-    --gs-bg: #0f1328;          /* navy night */
-    --gs-surface: #181e3a;
-    --gs-surface-2: #222a4d;
-    --gs-ink: #e9ecf8;
-    --gs-muted: #9ca4c8;
-    --gs-line: #2b3360;
-    --gs-primary: #8da0ff;
-    --gs-primary-hover: #b0bdff;
-    --gs-on-primary: #0f1328;
-    --gs-primary-soft: #26306a;
-    --gs-ok: #5fd3a0;
-    --gs-ok-soft: #173d33;
+    --gs-bg: #251e19;          /* walnut shelf */
+    --gs-surface: #2f2721;
+    --gs-surface-2: #3b3029;
+    --gs-ink: #f1e6d7;
+    --gs-muted: #bba791;
+    --gs-line: #4a3d33;
+    --gs-primary: #84cfa8;     /* bottle green, lit */
+    --gs-primary-hover: #a6dfc0;
+    --gs-on-primary: #1b2a22;
+    --gs-primary-soft: #2f4a3c;
+    --gs-ok: #8fdcae;
+    --gs-ok-soft: #27402f;
     --gs-warn: #ffc56b;
-    --gs-warn-soft: #3d311b;
-    --gs-bad: #ff8a93;
-    --gs-bad-soft: #43202a;
-    --gs-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 16px 32px -20px rgba(0, 0, 0, .8);
-    --gs-cover-shadow: 0 20px 44px -16px rgba(0, 0, 0, .85);
+    --gs-warn-soft: #47371f;
+    --gs-bad: #ff9a8a;
+    --gs-bad-soft: #4a2822;
+    --gs-shadow: 0 1px 0 rgba(0, 0, 0, .2), 0 16px 32px -20px rgba(10, 5, 0, .75);
+    --gs-cover-shadow: 0 20px 44px -16px rgba(10, 5, 0, .8);
 }
 
 /* Feed the tokens into Bootstrap so its components (tables, forms, dropdowns) follow the theme. */
@@ -63,7 +63,7 @@
     --bs-tertiary-bg: var(--gs-surface-2);
     --bs-border-color: var(--gs-line);
     --bs-link-color: var(--gs-primary);
-    --bs-link-color-rgb: 44, 70, 209;
+    --bs-link-color-rgb: 30, 107, 82;
     --bs-link-hover-color: var(--gs-primary-hover);
     --bs-body-font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
     --bs-body-font-size: 1.0625rem;
@@ -74,7 +74,7 @@
 }
 
 [data-bs-theme="dark"] {
-    --bs-link-color-rgb: 141, 160, 255;
+    --bs-link-color-rgb: 132, 207, 168;
     color-scheme: dark;
 }
 
@@ -583,3 +583,70 @@ a { text-underline-offset: .2em; }
 /* Keep nav labels on one line; between 768px and 1100px the search box gives way instead. */
 .navbar .nav-link, .navbar .btn { white-space: nowrap; }
 @media (min-width: 768px) and (max-width: 1100px) { .navbar form[role="search"] { display: none !important; } }
+
+
+/* ---------- live Steam panel (game page) ---------- */
+.steam-now { display: flex; align-items: baseline; gap: .5rem; margin-bottom: 1rem; color: var(--gs-muted); }
+.steam-now strong { font-family: var(--gs-display); font-size: 2rem; color: var(--gs-ink); letter-spacing: -.02em; }
+.live-dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--gs-ok); align-self: center;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gs-ok) 60%, transparent); animation: live 2s infinite; }
+@keyframes live { 70% { box-shadow: 0 0 0 .5rem transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+.feature-chips { list-style: none; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.feature-chips li { padding: .2rem .6rem; border-radius: 6px; font-size: .85rem; font-weight: 700;
+    background: var(--gs-primary-soft); color: var(--gs-ink); }
+.shot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.shot-grid img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; }
+.shot-grid a:focus-visible img, .shot-grid a:hover img { outline: 2px solid var(--gs-primary); outline-offset: 2px; }
+@media (max-width: 575px) { .shot-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- admin right rail (like an editor's context panel) ---------- */
+@media (min-width: 1400px) {
+    .admin-app { grid-template-columns: 250px minmax(0, 1fr) 290px; }
+}
+.admin-rail { display: none; }
+@media (min-width: 1400px) {
+    .admin-rail { display: block; position: sticky; top: 0; height: calc(100vh - 38px); overflow-y: auto;
+        border-left: 1px solid var(--gs-line); background: var(--gs-surface); padding: 1.5rem 1.25rem; font-size: .92rem; }
+}
+.admin-rail section + section { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--gs-line); }
+.admin-rail h2 { font-size: .95rem; font-weight: 700; margin: 0 0 .75rem; font-family: var(--gs-display); }
+.rail-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.rail-list li { display: flex; align-items: center; gap: .55rem; }
+.rail-list .value { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--gs-muted); }
+.rail-list .pct { width: 2.75rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--gs-muted); }
+.rail-list .i { color: var(--gs-muted); }
+.rail-total { display: flex; justify-content: space-between; margin-bottom: .4rem; font-weight: 700; }
+.rail-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--gs-surface-2); margin-bottom: .9rem; }
+.rail-bar span { display: block; height: 100%; }
+.rail-bar span + span { margin-left: 2px; }
+.plenty { background: var(--gs-primary); }
+.low { background: var(--gs-sticker); }
+.out { background: var(--gs-bad); }
+.rail-legend .key { width: .7rem; height: .7rem; border-radius: 2px; flex: none; }
+.admin-rail .more-link { margin-top: .75rem; display: inline-flex; }
+
+.trailer { margin: 0; }
+.trailer video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; display: block; box-shadow: var(--gs-cover-shadow); }
+.sale-tag { display: inline-block; margin-right: .35rem; padding: 0 .4rem; border-radius: 4px; font-size: .8rem; font-weight: 800;
+    background: var(--gs-ok-soft); color: var(--gs-ok); }
+.languages summary { list-style: none; cursor: pointer; }
+.languages summary::-webkit-details-marker { display: none; }
+.languages summary span:last-child { text-decoration: underline dotted; text-underline-offset: 3px; }
+.steam-about { max-height: 22rem; overflow: hidden; position: relative; color: var(--gs-ink); }
+.steam-about::after { content: ""; position: absolute; inset: auto 0 0; height: 5rem;
+    background: linear-gradient(to bottom, transparent, var(--gs-surface)); pointer-events: none; }
+.steam-about.expanded { max-height: none; }
+.steam-about.expanded::after { display: none; }
+.steam-about img, .steam-about video { max-width: 100%; height: auto; border-radius: 8px; margin: .5rem 0; }
+.steam-about h1, .steam-about h2, .steam-about h3 { font-size: 1.05rem; margin-top: 1.25rem; }
+.news-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+.news-list time { display: block; font-size: .82rem; color: var(--gs-muted); }
+.news-list a { font-weight: 700; }
+.news-list p { margin: .25rem 0 0; font-size: .9rem; color: var(--gs-muted); }
+.steam-reqs { font-size: .92rem; }
+.steam-reqs ul { padding-left: 1.1rem; margin: .4rem 0 0; }
+.steam-reqs strong { color: var(--gs-ink); }
+
+/* Bootstrap colours <code> pink; use the shop palette. */
+code { color: var(--gs-primary); }

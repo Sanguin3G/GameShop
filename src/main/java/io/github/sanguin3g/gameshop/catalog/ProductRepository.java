@@ -44,6 +44,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     long countByStock(int stock);
 
+    long countBySteamAppIdIsNotNull();
+
+    Optional<Product> findBySteamAppId(Integer steamAppId);
+
     @EntityGraph(attributePaths = "category")
     List<Product> findTop8ByOrderByRatingDescNameAsc();
 

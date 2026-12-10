@@ -6,9 +6,18 @@
     <div class="admin-head">
         <div>
             <h1 th:text="${productId == null} ? 'Add a game' : ${form.name}">Game</h1>
-            <p th:if="${fromSteam}">Filled in from the Steam store. Check the details, set a price and stock, then save.</p>
+            <p th:if="${fromSteam != null}">Filled in from <a th:href="${fromSteam.storeUrl()}" target="_blank" rel="noopener">its
+                Steam page</a>. Nothing is saved until you press Save game.</p>
         </div>
-        <a class="btn btn-outline-primary" th:href="@{/admin/products}">Back to games</a>
+        <div class="d-flex gap-2">
+            <!--/* A separate form: HTML forms can't sit inside the main one. */-->
+            <form th:if="${productId != null and form.steamAppId != null}" method="post"
+                  th:action="@{/admin/products/{id}/steam(id=${productId})}">
+                <button class="btn btn-outline-primary" type="submit"
+                        title="Name, cover, description and release date. Price, stock and rating stay as they are.">Refresh from Steam</button>
+            </form>
+            <a class="btn btn-outline-primary" th:href="@{/admin/products}">Back to games</a>
+        </div>
     </div>
 
     <form class="panel" th:object="${form}" method="post" novalidate
