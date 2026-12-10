@@ -28,6 +28,10 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
+		<!-- Compact object headers (JEP 519, a standard option since JDK 25): 8-byte object headers
+		     instead of 12, so the same data takes less heap. Used by spring-boot:run and the tests. -->
+		<jvm.flags>-XX:+UseCompactObjectHeaders</jvm.flags>
+		<argLine>${jvm.flags}</argLine>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -117,6 +121,23 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<jvmArguments>${jvm.flags}</jvmArguments>
+				</configuration>
+			</plugin>
+			<!-- Runs the *IT tests in "mvn verify". They start the whole app and need PostgreSQL;
+			     plain "mvn test" only runs the unit tests, which need nothing. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>
