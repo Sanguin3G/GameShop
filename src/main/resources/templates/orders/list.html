@@ -15,20 +15,17 @@
         <a class="btn btn-primary" th:href="@{/}">Browse games</a>
     </div>
 
-    <div class="surface table-responsive" th:unless="${orders.empty}">
-        <table class="table table-striped mb-0">
-            <thead><tr><th>Order</th><th>Placed</th><th class="text-center">Items</th><th class="text-end">Total</th><th></th></tr></thead>
-            <tbody>
-            <tr th:each="o : ${orders}">
-                <td th:text="|#${o.id}|">#1</td>
-                <td th:text="${@fmt.dateTime(o.createdAt)}">Jan 1, 2026</td>
-                <td class="text-center" th:text="${o.itemCount}">1</td>
-                <td class="text-end fw-semibold" th:text="${@fmt.money(o.totalAmount)}">$9.99</td>
-                <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/orders/{id}(id=${o.id})}">Details</a></td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
+    <!--/* Each order as the stub of its receipt. */-->
+    <ul class="stubs" th:unless="${orders.empty}">
+        <li th:each="o : ${orders}">
+            <a th:href="@{/orders/{id}(id=${o.id})}">
+                <span class="stub-no" th:text="|#${o.id}|">#1</span>
+                <span class="stub-when" th:text="${@fmt.dateTime(o.createdAt)}">Jan 1, 2026</span>
+                <span class="stub-items" th:text="|${o.itemCount} item${o.itemCount == 1 ? '' : 's'}|">1 item</span>
+                <strong class="stub-total" th:text="${@fmt.money(o.totalAmount)}">$9.99</strong>
+            </a>
+        </li>
+    </ul>
 </main>
 
 <th:block th:replace="~{layout :: footer}"></th:block>

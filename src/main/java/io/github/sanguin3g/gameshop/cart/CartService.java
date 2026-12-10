@@ -55,7 +55,7 @@ public class CartService {
         if (quantities.isEmpty()) {
             return new CartView(List.of());
         }
-        Map<Long, Product> byId = products.findAllById(quantities.keySet()).stream()
+        Map<Long, Product> byId = products.findByIdIn(quantities.keySet()).stream()
                 .collect(Collectors.toMap(Product::getId, Function.identity()));
         quantities.keySet().stream()
                 .filter(id -> !byId.containsKey(id))

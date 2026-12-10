@@ -1,5 +1,6 @@
 package io.github.sanguin3g.gameshop.catalog;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -37,11 +38,16 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = "category")
     List<Product> findTop4ByCategoryIdAndIdNotAndBaseGameIsNullOrderByRatingDescNameAsc(Long categoryId, Long excludedId);
 
+    /** The cart's games with their shelf and base game, which the cart and receipt show. */
+    @EntityGraph(attributePaths = {"category", "baseGame"})
+    List<Product> findByIdIn(Collection<Long> ids);
+
     /** A game's add-ons, the big ones (expansions) first. */
     @EntityGraph(attributePaths = "category")
     List<Product> findByBaseGameIdOrderByPriceDescNameAsc(Long baseGameId);
 
-    /** Games only, for the "Add-on for" choice in the admin form. */
+    /** Games only (no add-ons), with their shelf: the admin's "Add-on for" choice and Discover's pool. */
+    @EntityGraph(attributePaths = "category")
     List<Product> findByBaseGameIsNullOrderByNameAsc();
 
     @EntityGraph(attributePaths = "category")

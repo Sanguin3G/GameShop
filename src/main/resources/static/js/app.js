@@ -98,3 +98,71 @@ document.addEventListener('click', (event) => {
         tab.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 });
+
+// Discover: ← passes, → is "into it". Ignored while typing in a field.
+document.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select')) return;
+    const button = document.querySelector(`[data-key="${event.key}"]`);
+    if (button) {
+        event.preventDefault();
+        button.click();
+    }
+});
+
+// Header search: the magnifier (or "/") opens the search row under the bar, Escape closes it.
+(() => {
+    const drawer = document.getElementById('search-drawer');
+    const toggle = document.querySelector('[data-search-toggle]');
+    if (!drawer || !toggle) return;
+    const input = drawer.querySelector('input');
+    const open = (show) => {
+        drawer.hidden = !show;
+        toggle.setAttribute('aria-expanded', String(show));
+        if (show) input.focus();
+    };
+    toggle.addEventListener('click', (event) => {
+        event.preventDefault();
+        open(drawer.hidden);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === '/' && drawer.hidden && !event.target.closest('input, textarea, select, [contenteditable]')) {
+            event.preventDefault();
+            open(true);
+        } else if (event.key === 'Escape' && !drawer.hidden) {
+            open(false);
+            toggle.focus();
+        }
+    });
+    if (new URLSearchParams(location.search).get('focus') === 'search') open(true);
+
+    // Like Steam's: × clears, clicking elsewhere hides the results (your text stays),
+    // and the arrow keys move between the input and the results.
+    const results = document.getElementById('search-results');
+    const clear = drawer.querySelector('[data-search-clear]');
+    const links = () => [...results.querySelectorAll('a')];
+    input.addEventListener('input', () => { clear.hidden = input.value === ''; });
+    clear.addEventListener('click', () => {
+        input.value = '';
+        clear.hidden = true;
+        results.replaceChildren();
+        input.focus();
+    });
+    document.addEventListener('click', (event) => {
+        if (!drawer.contains(event.target)) results.hidden = true;
+    });
+    input.addEventListener('focus', () => { results.hidden = false; });
+    drawer.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const all = links();
+        if (all.length === 0) return;
+        event.preventDefault();
+        const at = all.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown') {
+            all[Math.min(at + 1, all.length - 1)].focus();
+        } else if (at <= 0) {
+            input.focus();
+        } else {
+            all[at - 1].focus();
+        }
+    });
+})();

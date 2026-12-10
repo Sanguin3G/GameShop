@@ -34,61 +34,94 @@
     <a class="visually-hidden-focusable btn btn-primary position-absolute m-2" href="#main">Skip to content</a>
     <header class="site-header">
         <div class="container">
-            <nav class="navbar navbar-expand-lg" aria-label="Main">
-                <a class="brand me-4" th:href="@{/}">
+            <!--/* Brand with the shop's sections beside it on the left, tools on the right.
+                   Search has its own row under the bar (opened by the magnifier or the "/" key). */-->
+            <nav class="navbar navbar-expand-lg site-nav" aria-label="Main">
+                <a class="brand" th:href="@{/}">
                     <img th:src="@{/images/logo.svg}" alt="">
                     GameShop <span class="version" aria-label="version 2">2</span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+
                 <div class="collapse navbar-collapse" id="mainNav">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                        <li class="nav-item"><a class="nav-link" th:href="@{/}">Browse</a></li>
-                        <li class="nav-item"><a class="nav-link" th:href="@{/discover}">Discover</a></li>
-                        <li class="nav-item"><a class="nav-link" th:href="@{/about}">Our story</a></li>
-                        <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
-                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Manage</a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" th:href="@{/admin}">Dashboard</a></li>
-                                <li><a class="dropdown-item" th:href="@{/admin/products}">Games</a></li>
-                                <li><a class="dropdown-item" th:href="@{/admin/accounts}">Accounts</a></li>
-                            </ul>
-                        </li>
+                    <ul class="navbar-nav section-nav">
+                        <li class="nav-item"><a class="nav-link" th:href="@{/}" th:classappend="${section == 'browse'} ? 'active'"
+                                                th:aria-current="${section == 'browse'} ? 'page'">Browse</a></li>
+                        <li class="nav-item"><a class="nav-link" th:href="@{/discover}" th:classappend="${section == 'discover'} ? 'active'"
+                                                th:aria-current="${section == 'discover'} ? 'page'">Discover</a></li>
+                        <li class="nav-item"><a class="nav-link" th:href="@{/about}" th:classappend="${section == 'about'} ? 'active'"
+                                                th:aria-current="${section == 'about'} ? 'page'">Our story</a></li>
                     </ul>
-                    <form th:action="@{/}" method="get" class="search-box me-lg-3 mb-3 mb-lg-0" role="search">
-                        <label class="visually-hidden" for="site-search">Search games</label>
-                        <input id="site-search" name="q" type="search" placeholder="Search games" autocomplete="off">
-                        <button type="submit" aria-label="Search">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                        </button>
-                    </form>
-                    <div class="d-flex align-items-center gap-2">
-                        <div th:replace="~{layout :: themeSwitch(false)}"></div>
-                        <a th:href="@{/cart}" class="cart-link ms-1">
-                            Cart <span id="cart-count" class="cart-count" th:text="${cartCount} ?: 0">0</span>
-                        </a>
-                        <div class="dropdown ms-1" sec:authorize="isAuthenticated()">
-                            <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                                    aria-expanded="false" sec:authentication="name">user</button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><a class="dropdown-item" th:href="@{/account}">Account</a></li>
-                                <li><a class="dropdown-item" th:href="@{/orders}">My orders</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                    <form th:action="@{/logout}" method="post">
-                                        <button class="dropdown-item" type="submit">Sign out</button>
-                                    </form>
-                                </li>
-                            </ul>
+                    <!--/* Phones: the theme choice and "Sign in" live in the menu so the bar fits on one line. */-->
+                    <div class="menu-extras d-sm-none">
+                        <div class="theme-segments" role="group" aria-label="Theme">
+                            <button type="button" data-theme-value="system" aria-pressed="false">System</button>
+                            <button type="button" data-theme-value="light" aria-pressed="false">Light</button>
+                            <button type="button" data-theme-value="dark" aria-pressed="false">Dark</button>
                         </div>
-                        <th:block sec:authorize="!isAuthenticated()">
-                            <a th:href="@{/login}" class="btn btn-outline-primary ms-1">Sign in</a>
-                        </th:block>
+                        <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-outline-primary btn-sm sign-in">Sign in</a>
                     </div>
                 </div>
+
+                <div class="header-tools">
+                    <a class="icon-button" th:href="@{/(focus='search')}" data-search-toggle aria-controls="search-drawer"
+                       aria-expanded="false" title="Search (press /)">
+                        <span class="visually-hidden">Search</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    </a>
+                    <div class="d-none d-sm-block"><div th:replace="~{layout :: themeSwitch(false)}"></div></div>
+                    <a th:href="@{/cart}" class="cart-link">
+                        <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+                        <span class="cart-word">Cart</span>
+                        <span id="cart-count" class="cart-count" th:text="${cartCount} ?: 0">0</span>
+                    </a>
+
+                    <!--/* Signed in: a small monogram that opens the account menu. */-->
+                    <div class="dropdown" sec:authorize="isAuthenticated()">
+                        <button class="avatar" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                                th:aria-label="|Account menu for ${#authentication.name}|"
+                                th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 1))}">A</button>
+                        <ul class="dropdown-menu dropdown-menu-end account-menu">
+                            <li class="account-menu-head">
+                                <span class="small text-secondary">Signed in as</span>
+                                <strong sec:authentication="name">user</strong>
+                            </li>
+                            <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin}">Run the shop</a></li>
+                            <li><a class="dropdown-item" th:href="@{/orders}">My orders</a></li>
+                            <li><a class="dropdown-item" th:href="@{/account}">Account settings</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form th:action="@{/logout}" method="post">
+                                    <button class="dropdown-item" type="submit">Sign out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-outline-primary btn-sm sign-in d-none d-sm-inline-block">Sign in</a>
+
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                            aria-controls="mainNav" aria-expanded="false" aria-label="Show sections">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                </div>
             </nav>
+        </div>
+
+        <!--/* The search row. Results appear as you type (CatalogController#suggest); Enter opens the
+               full results in the catalog. */-->
+        <div class="search-drawer" id="search-drawer" hidden>
+            <div class="container">
+                <form th:action="@{/}" method="get" role="search" class="search-row">
+                    <label class="visually-hidden" for="site-search">Search games</label>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input id="site-search" name="q" type="search" placeholder="Search by name: hades, yakuza, zone zero..."
+                           autocomplete="off" th:attr="hx-get=@{/search/suggest}" hx-trigger="input changed delay:180ms, search"
+                           hx-target="#search-results" hx-swap="innerHTML">
+                    <button type="button" class="search-clear" data-search-clear aria-label="Clear the search" hidden>×</button>
+                    <kbd class="d-none d-md-inline" aria-hidden="true">Esc</kbd>
+                </form>
+                <!--/* Results float over the page (like Steam's), so nothing below jumps while you type. */-->
+                <div id="search-results" class="search-results" aria-live="polite"></div>
+            </div>
         </div>
     </header>
     <!--/* Flash messages. HTMX also puts error messages here (WebAdvice retargets to #flash). */-->
@@ -129,6 +162,26 @@
 <span th:fragment="stock(p)" class="stock-badge"
       th:classappend="${p.stock == 0} ? 'out' : (${p.lowStock} ? 'low' : 'ok')"
       th:text="${p.stock == 0} ? 'Sold out' : (${p.lowStock} ? 'Only ' + ${p.stock} + ' left' : 'In stock')">In stock</span>
+
+<!--/* The order as a till receipt: used by the cart and checkout. */-->
+<div th:fragment="receipt(view)" class="receipt">
+    <div class="receipt-head">
+        <strong>GameShop</strong>
+        <span th:text="${#temporals.format(#temporals.createToday(), 'MMM d, yyyy')}">Dec 10, 2026</span>
+    </div>
+    <ul class="receipt-lines">
+        <li th:each="line : ${view.lines}">
+            <span class="receipt-name" th:text="${line.product.name}">Game</span>
+            <span class="receipt-qty" th:if="${line.quantity > 1}" th:text="|×${line.quantity}|">×2</span>
+            <span class="receipt-amount" th:text="${@fmt.money(line.subtotal())}">$9.99</span>
+        </li>
+    </ul>
+    <div class="receipt-total">
+        <span th:text="|Total, ${view.itemCount()} item${view.itemCount() == 1 ? '' : 's'}|">Total</span>
+        <strong th:text="${@fmt.money(view.total())}">$0.00</strong>
+    </div>
+    <p class="receipt-foot">Thanks for shopping small.</p>
+</div>
 
 <span th:fragment="sticker(price)" class="sticker" th:text="${@fmt.money(price)}">$9.99</span>
 

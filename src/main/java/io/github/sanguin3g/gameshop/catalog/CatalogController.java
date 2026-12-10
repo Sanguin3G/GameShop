@@ -13,6 +13,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class CatalogController {
@@ -50,6 +51,16 @@ public class CatalogController {
         // The same URL returns a page or a fragment, so browsers must not cache one for the other.
         response.addHeader("Vary", "HX-Request");
         return Htmx.isPartial(request) ? "catalog/index :: results" : "catalog/index";
+    }
+
+    /** Live results under the header search, as you type. */
+    @GetMapping("/search/suggest")
+    public String suggest(@RequestParam(defaultValue = "") String q, Model model) {
+        String term = q.strip();
+        model.addAttribute("q", term);
+        model.addAttribute("results", term.length() < 2
+                ? new CatalogService.Suggestions(List.of(), 0) : catalog.suggest(term));
+        return "catalog/suggest";
     }
 
     @GetMapping("/games/{id}")

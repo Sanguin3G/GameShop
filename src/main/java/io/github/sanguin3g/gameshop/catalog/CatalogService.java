@@ -41,6 +41,43 @@ public class CatalogService {
     }
 
     /** All games for the admin table, by name, 20 per page. */
+    /**
+     * A handful of matches for the header search, ranked the way a shopper expects (Steam does the
+     * same): names that start with what you typed first, a game before its add-ons, then rating.
+     */
+    public Suggestions suggest(String search) {
+        String term = search.strip().toLowerCase(java.util.Locale.ROOT);
+        Page<Product> matches = products.browse(null, term, true, PageRequest.of(0, 40, SortOption.POPULAR.getSort()));
+        List<Product> ranked = matches.getContent().stream()
+                .sorted(java.util.Comparator
+                        .comparingInt((Product p) -> matchRank(p.getName(), term))
+                        .thenComparing(Product::isAddOn)
+                        .thenComparing(Product::getRating, java.util.Comparator.reverseOrder()))
+                .limit(SUGGESTIONS)
+                .toList();
+        return new Suggestions(ranked, matches.getTotalElements());
+    }
+
+    /** 0: the name starts with the term, 1: a word in it does, 2: it's somewhere inside. */
+    static int matchRank(String name, String term) {
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith(term)) return 0;
+        if (lower.contains(" " + term) || lower.contains(":" + term) || lower.contains("-" + term)) return 1;
+        return 2;
+    }
+
+    public record Suggestions(List<Product> games, long total) {
+        public boolean isEmpty() {
+            return games.isEmpty();
+        }
+
+        public boolean hasMore() {
+            return total > games.size();
+        }
+    }
+
+    private static final int SUGGESTIONS = 6;
+
     public Page<Product> adminPage(int page) {
         return products.browse(null, "", true, PageRequest.of(Math.max(page, 0), ADMIN_PAGE_SIZE, SortOption.NAME.getSort()));
     }

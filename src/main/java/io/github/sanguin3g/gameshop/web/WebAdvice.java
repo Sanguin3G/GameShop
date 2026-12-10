@@ -32,6 +32,16 @@ public class WebAdvice {
         return cart.itemCount();
     }
 
+    /** Which part of the shop the page belongs to, so the header can mark it ("browse", "discover", ...). */
+    @ModelAttribute("section")
+    public String section(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        if (path.startsWith("/discover")) return "discover";
+        if (path.startsWith("/about")) return "about";
+        if (path.equals("/") || path.startsWith("/games")) return "browse";
+        return "";
+    }
+
     @ExceptionHandler(CartException.class)
     public String cartProblem(CartException problem, HttpServletRequest request, HttpServletResponse response,
                               Model model, RedirectAttributes flash) {

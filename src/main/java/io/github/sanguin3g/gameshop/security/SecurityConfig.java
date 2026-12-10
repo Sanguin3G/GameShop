@@ -25,7 +25,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         // Browsing and the cart are open to guests; login is asked for at checkout.
-                        .requestMatchers("/", "/games/**", "/about", "/cart/**",
+                        .requestMatchers("/", "/games/**", "/discover/**", "/search/**", "/about", "/cart/**",
                                 "/login", "/register", "/error",
                                 "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")

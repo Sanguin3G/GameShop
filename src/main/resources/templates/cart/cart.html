@@ -13,61 +13,54 @@
     <div id="cart-panel" th:fragment="panel">
         <div class="empty-state" th:if="${view.empty}">
             <h3>Your cart is taking a quiet moment.</h3>
-            <p>Add a game from its details page and it will appear here.</p>
-            <a class="btn btn-primary" th:href="@{/}">Browse games</a>
+            <p>Not sure what you want? Discover picks twelve games for you, with the reason for each.</p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                <a class="btn btn-primary" th:href="@{/discover}">Dig through the crate</a>
+                <a class="btn btn-outline-primary" th:href="@{/}">Browse the shelf</a>
+            </div>
         </div>
 
-        <th:block th:unless="${view.empty}">
-            <div class="surface table-responsive">
-                <table class="table table-striped mb-0">
-                    <thead>
-                    <tr><th>Game</th><th>Price</th><th>Quantity</th><th class="text-end">Subtotal</th><th></th></tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="line : ${view.lines}">
-                        <td>
-                            <a class="d-flex align-items-center gap-3 text-reset text-decoration-none"
-                               th:href="@{/games/{id}(id=${line.product.id})}">
-                                <img th:src="${line.product.imageUrl}" width="120" height="56" th:alt="${line.product.name}">
-                                <strong th:text="${line.product.name}">Game</strong>
-                            </a>
+        <div class="row g-4 g-xl-5" th:unless="${view.empty}">
+            <div class="col-lg-8">
+                <ul class="cart-lines">
+                    <li th:each="line : ${view.lines}" th:with="p=${line.product}">
+                        <a class="cart-cover" th:href="@{/games/{id}(id=${p.id})}"><img th:src="${p.imageUrl}" alt="" width="150" height="70"></a>
+                        <div class="cart-what">
+                            <a class="fw-bold text-reset" th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a>
+                            <div class="small text-secondary"
+                                 th:text="|${p.addOn ? 'Add-on for ' + p.baseGame.name : p.category.name}, ${@fmt.money(p.price)} each|">Co-op, $9.99 each</div>
                             <div class="small text-danger mt-1" th:if="${line.exceedsStock()}"
-                                 th:text="${line.product.stock == 0} ? 'Sold out since you added it.' : |Only ${line.product.stock} left. Lower the quantity to check out.|">
+                                 th:text="${p.stock == 0} ? 'Sold out since you added it.' : |Only ${p.stock} left. Lower the quantity to check out.|">
                                 Stock warning
                             </div>
-                        </td>
-                        <td th:text="${@fmt.money(line.product.price)}">$9.99</td>
-                        <td>
                             <!--/* One form, three buttons: each button sends its own quantity.
                                    HTMX swaps the whole panel so totals and warnings stay correct. */-->
-                            <form th:action="@{/cart/update}" method="post" class="qty-stepper"
+                            <form th:action="@{/cart/update}" method="post" class="qty-stepper mt-2"
                                   hx-post="/cart/update" hx-target="#cart-panel" hx-swap="outerHTML">
-                                <input type="hidden" name="productId" th:value="${line.product.id}">
+                                <input type="hidden" name="productId" th:value="${p.id}">
                                 <button class="btn btn-sm btn-outline-primary" type="submit" name="quantity"
                                         th:value="${line.quantity - 1}" aria-label="One less">−</button>
                                 <span class="qty" th:text="${line.quantity}">1</span>
                                 <button class="btn btn-sm btn-outline-primary" type="submit" name="quantity"
                                         th:value="${line.quantity + 1}" aria-label="One more">+</button>
-                                <button class="btn btn-sm btn-link text-danger ms-2" type="submit" name="quantity"
+                                <button class="btn btn-sm btn-link text-danger ms-1" type="submit" name="quantity"
                                         value="0">Remove</button>
                             </form>
-                        </td>
-                        <td class="text-end fw-semibold" th:text="${@fmt.money(line.subtotal())}">$9.99</td>
-                        <td></td>
-                    </tr>
-                    </tbody>
-                </table>
+                        </div>
+                        <strong class="cart-subtotal" th:text="${@fmt.money(line.subtotal())}">$9.99</strong>
+                    </li>
+                </ul>
+                <a class="more-link small mt-3 d-inline-flex" th:href="@{/}">Keep browsing</a>
             </div>
-            <div class="surface mt-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                <a class="btn btn-outline-primary" th:href="@{/}">Continue shopping</a>
-                <div class="text-md-end">
-                    <div class="text-secondary" th:text="|Order total (${view.itemCount()} item${view.itemCount() == 1 ? '' : 's'})|">Order total</div>
-                    <div class="display-font fs-2" th:text="${@fmt.money(view.total())}">$0.00</div>
-                    <a class="btn btn-buy mt-2" th:href="@{/checkout}"
+            <div class="col-lg-4">
+                <div class="receipt-stack">
+                    <div th:replace="~{layout :: receipt(${view})}"></div>
+                    <a class="btn btn-buy btn-lg w-100 mt-4" th:href="@{/checkout}"
                        th:classappend="${view.hasStockProblem()} ? 'disabled'">Check out</a>
+                    <p class="small text-secondary text-center mt-2 mb-0">You'll sign in, if you haven't, and see it once more before paying.</p>
                 </div>
             </div>
-        </th:block>
+        </div>
     </div>
 </main>
 
