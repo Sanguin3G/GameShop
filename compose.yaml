@@ -1,0 +1,24 @@
+# Ports 5432/5433 are taken by other local projects, so GameShop uses 5434.
+# Local PostgreSQL for GameShop.
+#   docker compose up -d
+# The app connects to localhost:5434 (database "gameshop", user/password "gameshop").
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gameshop
+      POSTGRES_USER: gameshop
+      POSTGRES_PASSWORD: gameshop
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - gameshop-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gameshop -d gameshop"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  gameshop-data:
