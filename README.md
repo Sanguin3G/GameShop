@@ -1,102 +1,132 @@
 # GameShop
 
-GameShop is a deliberately old-school Java web store: JSP pages, Jakarta Servlets, a small DAO layer, and Maven packaging a WAR for Tomcat. The refresh keeps that shape, but makes the application easier to run and less internally contradictory.
+A small PC game store: 76 games, a cart you can fill without signing up, checkout, order history and a back office to run it. It started as my PRJ301 coursework at FPT University in 2022 (Servlets, JSP, SQL Server). This is version 2, rebuilt on Spring Boot 4 and Java 25.
 
-## What is included
+![The shop's home page](docs/screenshots/shop-home.webp)
 
-- Browse, search, and filter a seeded game catalog
-- Product detail pages with related games
-- Session shopping cart with quantity controls
-- Demo checkout that writes orders and order items to SQLite
-- Registration, login, logout, and account management
-- Admin-only catalog editing, account management, and price/rating charts
-- A warm paper-style light UI with Bootstrap 5.3.2 and a small shared stylesheet
+## The shop
 
-## Stack
+The catalog is short on purpose. Every game has a shelf (category), a price sticker and a rating, and a few are staff picks, the games I keep coming back to.
 
-- Java 11
-- Jakarta Servlet 5 / JSP 3 / JSTL 2
-- Apache Maven
-- Apache Tomcat 10.x
-- SQLite through the Xerial JDBC driver
-- Bootstrap 5.3.2, loaded from the existing WebJars dependency and CDN stylesheet/script links
+**Game pages** pull live data from the Steam store next to our own: how many people are playing right now, review counts, Metacritic, trailers, screenshots, system requirements and patch news. If Steam is slow or down, the page still works and shows our own details. DLC is sold as add-ons on its game's page instead of cluttering the catalog.
 
-## Project layout
+![A game page with Steam data and its add-ons tab](docs/screenshots/game-page.webp)
 
-```text
-.
-├── pom.xml
-├── src/
-│   ├── java/
-│   │   ├── controller/       # Jakarta Servlets
-│   │   ├── dal/              # SQLite connection and DAO
-│   │   └── model/            # Catalog, account, cart, and item models
-│   └── resources/
-│       └── GameStore_sqlite.sql  # Schema and realistic demo seed data
-└── web/
-    ├── WEB-INF/web.xml       # WAR descriptor and session settings
-    ├── META-INF/context.xml  # Minimal Tomcat context; no server-side DB pool
-    ├── common/               # Shared JSP head/scripts
-    ├── css/common.css        # Shared paper-toned theme
-    └── *.jsp                 # Legacy JSP views
-```
+Before you buy, the page says what Steam's buy button doesn't make obvious: whether the game opens another launcher (Ubisoft Connect, the EA app and so on), needs a separate account, has extra DRM, or uses AI-generated content. That last one only covers what players see or hear (art, voices, music, writing). AI tools the developers used while building the game don't count, and the admin form says so.
 
-The old PostgreSQL dump, unused order model classes, missing page-specific stylesheets, and unused `changeinfo.jsp` notification page were removed. Orders are still stored, but the current UI intentionally keeps checkout as a simple demo purchase flow rather than pretending to be a full payment platform.
+**Search** opens under the header and suggests as you type. Games come before their add-ons, and a name that starts with what you typed beats one that only contains it.
 
-## Preview
+![Live search suggestions for "witcher"](docs/screenshots/search.webp)
 
-![GameShop home page](docs/screenshots/gameshop-home.png)
+**Discover** deals you a crate of twelve games, one at a time, each with a note saying why it's there: "4 players who own Lethal Company picked this up too", or "from the Horror shelf, where Resident Evil 4 lives". It learns from what you own, what's in your cart and what you mark as *Into it*. There's no model behind it, just a few SQL queries and a scoring function you can read in [`DiscoverService`](src/main/java/io/github/sanguin3g/gameshop/discover/DiscoverService.java).
 
-## Run locally
+![Discover, one game at a time](docs/screenshots/discover.webp)
 
-### Requirements
+**The cart** prints as a till receipt. You only sign in at checkout, and stock is checked and taken in the same transaction as the order, so two people can't both buy the last copy.
 
-- JDK 11
-- Maven 3.6+
-- Tomcat 10.x
+![The cart with its receipt](docs/screenshots/cart.webp)
 
-No PostgreSQL installation or database setup is required. On the first database access, `DBContext` creates `GameStore.db` in the application’s working directory and executes `src/resources/GameStore_sqlite.sql`. The database file is ignored by Git.
+Everything works on a phone, in light or dark, and follows your system theme until you pick one.
 
-To use another location, pass a SQLite JDBC URL when starting Tomcat:
+<img src="docs/screenshots/game-page-phone-dark.webp" alt="A game page on a phone in dark mode" width="300">
 
-```text
--Dgamestore.db.url=jdbc:sqlite:C:/path/to/GameStore.db
-```
+## The back office
 
-### Build and deploy
+Sign in as the admin and you get a different layout: a sidebar, a rail on the right with what the shop is running on and how well stocked the shelves are, and a dashboard that starts with what happened today.
+
+![The admin dashboard](docs/screenshots/admin-dashboard.webp)
+
+The games list is a ledger. Filter it to what needs restocking, type a new stock number and it saves on its own (HTMX, no Save button). Adding a game usually means pasting its Steam link. Name, cover, description, release date and price come from the store page; you pick the shelf, rating and stock. Paste a DLC and it gets attached to its base game, as long as that game is already in the shop.
+
+![The games ledger filtered to low stock, in dark mode](docs/screenshots/admin-games-dark.webp)
+
+While you edit a game, the card on the right shows it the way shoppers will see it on the shelf.
+
+![Editing a game, with a live preview of its shop card](docs/screenshots/admin-editor.webp)
+
+Orders open as the receipt the customer got, at the prices they paid, whatever the shop charges now.
+
+![An order as a receipt](docs/screenshots/admin-order.webp)
+
+## Running it
+
+You need JDK 25 and Docker. Maven comes with the project (`mvnw`).
 
 ```sh
-mvn clean package
+docker compose up -d     # PostgreSQL 18 on localhost:5434
+./mvnw spring-boot:run   # the shop on http://localhost:8080
 ```
 
-This workspace also has a project-local Maven 3.9.16 installation under `.tools/` for machines where Maven is not on `PATH`:
+On first start Flyway creates the tables and loads the catalog, 13 customers and about three months of orders. To start over with fresh data, drop the volume: `docker compose down -v`, then `up -d` again.
 
-```powershell
-.\.tools\apache-maven-3.9.16\bin\mvn.cmd clean package
-```
+Demo accounts:
 
-The `.tools/` directory and local `.m2/` dependency cache are ignored by Git.
+| Account | Password | |
+| --- | --- | --- |
+| `maya.chen` | `gamer123` | a customer with orders, so Discover has something to go on |
+| `admin@gamestore.com` | `admin123` | the back office |
 
-Deploy `target/myproject.war` to Tomcat 10.x. The application is intended to be available at:
+These are for trying it out locally. Passwords are stored as BCrypt hashes, but the seeded ones are public, so don't deploy with them.
+
+Settings come from environment variables, with defaults that match `compose.yaml`:
+
+| Variable | Default |
+| --- | --- |
+| `DB_URL` | `jdbc:postgresql://localhost:5434/gameshop` |
+| `DB_USERNAME` / `DB_PASSWORD` | `gameshop` / `gameshop` |
+| `REMEMBER_ME_KEY` | a dev-only key; set a long random one anywhere else |
+
+Port 5434 is there because 5432 and 5433 were already taken on my machine. Change it in `compose.yaml` and `DB_URL` if you like.
+
+## How it's put together
+
+One Spring Boot app, server-rendered. Code is grouped by feature rather than by layer, so everything about the cart lives in `cart/`:
 
 ```text
-http://localhost:8080/myproject/
+src/main/java/io/github/sanguin3g/gameshop/
+├── account/    sign-up, password change, the Account entity
+├── admin/      back office pages, dashboard numbers
+├── cart/       the session cart and its rules (stock, limits)
+├── catalog/    games, shelves, search, add-ons
+├── discover/   the crate and how picks are scored
+├── order/      checkout and order history
+├── security/   Spring Security setup
+├── steam/      talks to the Steam store, with caching and timeouts
+└── web/        small helpers the templates share
 ```
 
-### Demo accounts
+A few choices worth knowing about:
 
-| Username | Password | Access |
-| --- | --- | --- |
-| `admin@gamestore.com` | `admin123` | Administrator |
-| `maya.chen` | `gamer123` | Customer |
-| `alex.rivera` | `gamer123` | Customer |
-| `noah.wilson` | `gamer123` | Customer |
+- **Thymeleaf and HTMX instead of a JavaScript framework.** Pages are plain HTML from the server. HTMX swaps in small pieces, like the cart count or a saved stock number, and the forms underneath are ordinary forms, so they still post if HTMX doesn't load. The rest is about 200 lines of plain JavaScript in `app.js`: the theme switch, search keys, Discover's arrow keys.
+- **Open-in-view is off.** Templates can't trigger lazy database loads, so each page's queries are written out in its repository (`@EntityGraph`) and there are no surprise N+1 queries.
+- **Money is `BigDecimal`**, never `double`.
+- **Flyway owns the schema.** Hibernate only checks that the entities match it.
+- **Steam is optional.** Calls have short timeouts and are cached (details for 30 minutes, player counts for 5). The Steam tabs load after the page, so a slow Steam never holds up the price and the Add to cart button.
+- **The cart lives in the session**, so guests can shop. It becomes the order at checkout, after sign-in.
 
-These are intentionally simple seed credentials for a local legacy demo. Do not reuse them in a real deployment; the original application’s plain-text password convention is preserved only to avoid introducing a new authentication stack.
+## Tests
 
-## Notes for maintenance
+```sh
+./mvnw test
+```
 
-- The DAO uses SQLite-compatible SQL. Search is implemented with `LOWER(...) LIKE ...`, not PostgreSQL-specific `ILIKE`.
-- Database dates are stored as ISO `YYYY-MM-DD`. The model exposes `dd/MM/yyyy` for the catalog and a separate ISO value for HTML date inputs.
-- Admin checks remain in the servlets because this project uses application-managed sessions rather than container-managed authentication.
-- External Steam CDN image URLs are seed content, not application uploads. If an image moves, update the matching row in `GameStore_sqlite.sql` or through the admin editor.
+Unit tests cover checkout and stock rules, the Discover scoring, search ranking and parsing Steam data. `GameShopApplicationTests` starts the whole app, so it needs the database from `docker compose up -d`.
+
+## History
+
+| When | What |
+| --- | --- |
+| Sep 2022 | Coursework: NetBeans, Servlets, JSP and SQL Server over plain JDBC |
+| Jul 2025 | Moved to a Maven build, added a GitHub Actions workflow and a README |
+| Aug 2026 | Swapped SQL Server for SQLite so it ran with nothing to install, new look |
+| Dec 2026 | Version 2: Spring Boot, PostgreSQL, Spring Security, HTMX |
+
+The JSP version is kept under the [`v1-jsp`](../../tree/v1-jsp) tag if you want to compare. This is how it looked just before the rewrite:
+
+<img src="docs/legacy/screenshots/gameshop-home.png" alt="The JSP version's home page" width="600">
+
+The shop's own Our story page (`/about`) tells it in more detail, with a side-by-side of what changed between the versions.
+
+## Credits
+
+Game names, covers and Steam data belong to their publishers and Valve. Covers are loaded from Steam's CDN, not stored here. This is a student project, not a real store: checkout doesn't take payment.
