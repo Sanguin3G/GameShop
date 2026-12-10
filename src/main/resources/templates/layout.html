@@ -45,20 +45,20 @@
                 <div class="collapse navbar-collapse" id="mainNav">
                     <ul class="navbar-nav section-nav">
                         <li class="nav-item"><a class="nav-link" th:href="@{/}" th:classappend="${section == 'browse'} ? 'active'"
-                                                th:aria-current="${section == 'browse'} ? 'page'">Browse</a></li>
+                                                th:aria-current="${section == 'browse'} ? 'page'"><svg th:replace="~{layout :: icon('games')}"></svg> Browse</a></li>
                         <li class="nav-item"><a class="nav-link" th:href="@{/discover}" th:classappend="${section == 'discover'} ? 'active'"
-                                                th:aria-current="${section == 'discover'} ? 'page'">Discover</a></li>
+                                                th:aria-current="${section == 'discover'} ? 'page'"><svg th:replace="~{layout :: icon('sparkle')}"></svg> Discover</a></li>
                         <li class="nav-item"><a class="nav-link" th:href="@{/about}" th:classappend="${section == 'about'} ? 'active'"
-                                                th:aria-current="${section == 'about'} ? 'page'">Our story</a></li>
+                                                th:aria-current="${section == 'about'} ? 'page'"><svg th:replace="~{layout :: icon('book')}"></svg> Our story</a></li>
                     </ul>
                     <!--/* Phones: the theme choice and "Sign in" live in the menu so the bar fits on one line. */-->
                     <div class="menu-extras d-sm-none">
                         <div class="theme-segments" role="group" aria-label="Theme">
-                            <button type="button" data-theme-value="system" aria-pressed="false">System</button>
-                            <button type="button" data-theme-value="light" aria-pressed="false">Light</button>
-                            <button type="button" data-theme-value="dark" aria-pressed="false">Dark</button>
+                            <button type="button" data-theme-value="system" aria-pressed="false"><svg th:replace="~{layout :: icon('monitor')}"></svg> System</button>
+                            <button type="button" data-theme-value="light" aria-pressed="false"><svg th:replace="~{layout :: icon('sun')}"></svg> Light</button>
+                            <button type="button" data-theme-value="dark" aria-pressed="false"><svg th:replace="~{layout :: icon('moon')}"></svg> Dark</button>
                         </div>
-                        <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-outline-primary btn-sm sign-in">Sign in</a>
+                        <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-outline-primary btn-sm sign-in"><svg th:replace="~{layout :: icon('login')}"></svg> Sign in</a>
                     </div>
                 </div>
 
@@ -85,18 +85,19 @@
                                 <span class="small text-secondary">Signed in as</span>
                                 <strong sec:authentication="name">user</strong>
                             </li>
-                            <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin}">Run the shop</a></li>
-                            <li><a class="dropdown-item" th:href="@{/orders}">My orders</a></li>
-                            <li><a class="dropdown-item" th:href="@{/account}">Account settings</a></li>
+                            <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin}"><svg th:replace="~{layout :: icon('store')}"></svg> Run the shop</a></li>
+                            <li><a class="dropdown-item" th:href="@{/u/{name}(name=${#authentication.name})}"><svg th:replace="~{layout :: icon('user')}"></svg> My profile</a></li>
+                            <li><a class="dropdown-item" th:href="@{/orders}"><svg th:replace="~{layout :: icon('orders')}"></svg> My orders</a></li>
+                            <li><a class="dropdown-item" th:href="@{/account}"><svg th:replace="~{layout :: icon('settings')}"></svg> Account settings</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form th:action="@{/logout}" method="post">
-                                    <button class="dropdown-item" type="submit">Sign out</button>
+                                    <button class="dropdown-item" type="submit"><svg th:replace="~{layout :: icon('logout')}"></svg> Sign out</button>
                                 </form>
                             </li>
                         </ul>
                     </div>
-                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-outline-primary btn-sm sign-in d-none d-sm-inline-block">Sign in</a>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-outline-primary btn-sm sign-in d-none d-sm-inline-block"><svg th:replace="~{layout :: icon('login')}"></svg> Sign in</a>
 
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                             aria-controls="mainNav" aria-expanded="false" aria-label="Show sections">
@@ -138,19 +139,19 @@
             <svg class="theme-icon theme-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
-            <li><button class="dropdown-item" type="button" data-theme-value="system" aria-pressed="false">Match my system</button></li>
-            <li><button class="dropdown-item" type="button" data-theme-value="light" aria-pressed="false">Light</button></li>
-            <li><button class="dropdown-item" type="button" data-theme-value="dark" aria-pressed="false">Dark</button></li>
+            <li><button class="dropdown-item theme-option" type="button" data-theme-value="system" aria-pressed="false"><svg th:replace="~{layout :: icon('monitor')}"></svg><span>Match my system</span><svg th:replace="~{layout :: icon('check')}"></svg></button></li>
+            <li><button class="dropdown-item theme-option" type="button" data-theme-value="light" aria-pressed="false"><svg th:replace="~{layout :: icon('sun')}"></svg><span>Light</span><svg th:replace="~{layout :: icon('check')}"></svg></button></li>
+            <li><button class="dropdown-item theme-option" type="button" data-theme-value="dark" aria-pressed="false"><svg th:replace="~{layout :: icon('moon')}"></svg><span>Dark</span><svg th:replace="~{layout :: icon('check')}"></svg></button></li>
         </ul>
     </div>
 
 <th:block th:fragment="messages">
     <div th:if="${success}" class="alert alert-success alert-dismissible fade show mt-3" role="status">
-        <span th:text="${success}">Done.</span>
+        <svg th:replace="~{layout :: icon('check')}"></svg><span th:text="${success}">Done.</span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
     <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
-        <span th:text="${error}">Something went wrong.</span>
+        <svg th:replace="~{layout :: icon('alert')}"></svg><span th:text="${error}">Something went wrong.</span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 </th:block>
@@ -160,8 +161,11 @@
       th:text="${cartCount}">0</span>
 
 <span th:fragment="stock(p)" class="stock-badge"
-      th:classappend="${p.stock == 0} ? 'out' : (${p.lowStock} ? 'low' : 'ok')"
-      th:text="${p.stock == 0} ? 'Sold out' : (${p.lowStock} ? 'Only ' + ${p.stock} + ' left' : 'In stock')">In stock</span>
+      th:classappend="${p.stock == 0} ? 'out' : (${p.lowStock} ? 'low' : 'ok')"><svg th:replace="~{layout :: icon(${p.stock == 0} ? 'x' : (${p.lowStock} ? 'clock' : 'check'))}"></svg><span
+      th:text="${p.stock == 0} ? 'Sold out' : (${p.lowStock} ? 'Only ' + ${p.stock} + ' left' : 'In stock')">In stock</span></span>
+
+<!--/* An icon from the sprite: <svg th:replace="~{layout :: icon('sun')}"></svg> */-->
+<svg th:fragment="icon(name)" class="i" aria-hidden="true"><use th:href="@{|/images/icons.svg#${name}|}"/></svg>
 
 <!--/* A person's monogram: their initial on one of five colours, always the same for them. */-->
 <span th:fragment="monogram(name)" class="monogram" th:classappend="|tone-${@fmt.tone(name)}|"

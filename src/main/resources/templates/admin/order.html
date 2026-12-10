@@ -38,6 +38,8 @@
                 <strong th:text="${order.account.username}">customer</strong>
             </div>
             <p class="small text-secondary mt-3 mb-0" th:text="|Customer since ${@fmt.dateTime(order.account.createdAt)}.|">Since 2026.</p>
+            <a class="more-link small mt-2" th:href="@{/u/{name}(name=${order.account.username})}">Profile and reviews
+                <svg th:replace="~{layout :: icon('arrow')}"></svg></a>
             <a class="more-link small mt-3 d-inline-flex" th:href="@{/admin/accounts}">Accounts</a>
         </aside>
     </div>

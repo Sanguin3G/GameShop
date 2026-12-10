@@ -24,8 +24,8 @@ public class SecurityConfig {
                                             @Value("${gameshop.remember-me-key}") String rememberMeKey) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        // Browsing and the cart are open to guests; login is asked for at checkout.
-                        .requestMatchers("/", "/games/**", "/discover/**", "/search/**", "/about", "/cart/**",
+                        // Browsing, profiles and the cart are open to guests; login is asked for at checkout.
+                        .requestMatchers("/", "/games/**", "/discover/**", "/search/**", "/about", "/cart/**", "/u/**",
                                 "/login", "/register", "/error",
                                 "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")

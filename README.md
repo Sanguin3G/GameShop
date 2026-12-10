@@ -15,7 +15,11 @@ A small PC game store built with Spring Boot 4 and Java 25. It started as a PRJ3
 - Notices before you buy: separate launcher, third-party account, extra DRM, AI-generated content
 - Discover: twelve picks at a time, each with the reason it was picked
 - Guest cart, sign-in at checkout, order history
-- Light and dark themes, works on phones
+- Light and dark themes, works on phones; icons mark state (stock, verdicts, the current theme and page)
+
+**Community**
+- Player profiles at `/u/{name}`: a member card, up to four favourite games, reviews, recent activity and the games bought here (which can be made private)
+- Reviews only from people who bought the game here: recommend or not, edit, delete, and mark others' reviews helpful
 
 **Back office**
 - Dashboard with revenue, orders, stock and best sellers
@@ -27,6 +31,7 @@ A small PC game store built with Spring Boot 4 and Java 25. It started as a PRJ3
 | --- | --- |
 | ![Game page](docs/screenshots/game-page.webp) | ![Search](docs/screenshots/search.webp) |
 | ![Trailers and screenshots with the Steam review score](docs/screenshots/game-gallery.webp) | ![News with covers, dark theme](docs/screenshots/game-news-dark.webp) |
+| ![Player profile](docs/screenshots/profile.webp) | ![Reviews on a game page, dark theme](docs/screenshots/game-reviews-dark.webp) |
 | ![Discover](docs/screenshots/discover.webp) | ![Cart](docs/screenshots/cart.webp) |
 | ![Admin dashboard](docs/screenshots/admin-dashboard.webp) | ![Admin games list, dark theme](docs/screenshots/admin-games-dark.webp) |
 | ![Game editor](docs/screenshots/admin-editor.webp) | ![Order detail](docs/screenshots/admin-order.webp) |
@@ -70,10 +75,11 @@ The defaults match `compose.yaml`. It uses port 5434 to avoid clashing with othe
 
 | Kind | What it covers |
 | --- | --- |
-| Unit (JUnit, Mockito) | checkout rules, Discover scoring, search ranking, Steam parsing |
+| Unit (JUnit, Mockito) | checkout rules, Discover scoring, search ranking, Steam parsing, favourites order |
 | `SecurityIT` (MockMvc) | which pages guests, customers and admins can open; CSRF; sign-in |
 | `CheckoutIT` | an order takes stock at the prices paid; one game out of stock rolls back the whole order |
 | `StockEditIT` | inline stock edits over HTMX, and that customers can't make them |
+| `ReviewIT` | owners can review, others can't; too-short reviews come back with the reason; helpful votes over HTMX; private libraries |
 
 GitHub Actions runs `./mvnw verify` with a PostgreSQL service on every push and pull request.
 
@@ -106,6 +112,8 @@ Code is grouped by feature, not by layer.
 - **Flyway owns the schema.** Hibernate only validates it.
 - **Steam is optional.** Requests time out after a few seconds and are cached (details 30 min, player counts 5 min). Steam data loads after the page, so it never delays the price or Add to cart.
 - **Where the Steam data comes from.** Store details from `appdetails`. The review score and tags from `IStoreBrowseService/GetItems`, because the public reviews endpoint redirects scripts to the store front. News from the store's events feed, which carries the cover images that `GetNewsForApp` lacks.
+- **Reviews need a purchase.** The service checks the order history before saving, so every review comes from an owner. The Steam score is shown beside the shop's own reviews, not mixed in.
+- **One icon sprite.** `icons.svg` holds every icon as a `<symbol>`; templates use `layout :: icon('name')`, which takes the text colour.
 - **Trailers play through hls.js**, even in browsers that play HLS themselves, because only hls.js exposes the 1080p to 360p versions for the quality picker.
 - **Compact object headers** (`-XX:+UseCompactObjectHeaders`, standard since JDK 25) are on for `spring-boot:run` and the tests. Measured on this app after loading every page: 38.3 MB of live heap without the flag, 34.9 MB with it (9% less), with no other changes. To use it with the packaged jar, pass it to `java` yourself.
 

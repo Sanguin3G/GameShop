@@ -67,7 +67,7 @@
                               hx-post="/cart/add" hx-target="#flash" hx-swap="innerHTML">
                             <input type="hidden" name="productId" th:value="${g.id}">
                             <input type="hidden" name="quantity" value="1">
-                            <button class="btn btn-buy" type="submit" th:text="${g.free} ? 'Get it' : 'Add to cart'">Add to cart</button>
+                            <button class="btn btn-buy" type="submit"><svg th:replace="~{layout :: icon('bag')}"></svg> <span th:text="${g.free} ? 'Get it' : 'Add to cart'">Add to cart</span></button>
                         </form>
                     </div>
 

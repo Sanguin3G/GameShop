@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${profile.account.username})}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell container py-5 profile-page"
+      th:with="a=${profile.account}, name=${@fmt.firstName(profile.account.username)}">
+
+    <!--/* The member card: who they are and what they've done here, at a glance. */-->
+    <section class="member-card" th:classappend="|tone-${@fmt.tone(a.username)}|" aria-labelledby="member-name">
+        <span class="member-mark" aria-hidden="true" th:text="${@fmt.initial(a.username)}">M</span>
+        <div class="member-who">
+            <p class="member-kind" th:text="${a.admin} ? 'Shop staff' : 'GameShop member'">GameShop member</p>
+            <h1 id="member-name" th:text="${a.username}">maya.chen</h1>
+            <p class="member-since"><svg th:replace="~{layout :: icon('calendar')}"></svg>
+                <span th:text="|Member since ${@fmt.month(a.createdAt)}|">Member since March 2026</span></p>
+            <p class="member-bio" th:if="${a.bio != null}" th:text="${a.bio}">Bio</p>
+            <p class="member-bio empty" th:if="${a.bio == null and profile.own}">Add a line about what you play in
+                <a th:href="@{/account/profile}">Edit profile</a>.</p>
+        </div>
+        <dl class="member-stats">
+            <div><dt><svg th:replace="~{layout :: icon('gamepad')}"></svg> Games</dt><dd th:text="${profile.gamesOwned}">10</dd></div>
+            <div><dt><svg th:replace="~{layout :: icon('chat')}"></svg> Reviews</dt><dd th:text="${profile.reviewCount}">3</dd></div>
+            <div><dt><svg th:replace="~{layout :: icon('heart')}"></svg> Helpful</dt><dd th:text="${profile.helpfulReceived}">5</dd></div>
+        </dl>
+        <a class="btn btn-sm member-edit" th:if="${profile.own}" th:href="@{/account/profile}">
+            <svg th:replace="~{layout :: icon('pencil')}"></svg> Edit profile</a>
+        <span class="member-no" aria-hidden="true" th:text="|No. ${#numbers.formatInteger(a.id, 4)}|">No. 0002</span>
+    </section>
+
+    <!--/* Favourites: the four games they chose to show off. */-->
+    <section class="profile-section" th:unless="${profile.showcase.empty and !profile.own}">
+        <h2 class="profile-h"><svg th:replace="~{layout :: icon('star')}"></svg>
+            <span th:text="${profile.own} ? 'Your favourites' : |${name}’s favourites|">Favourites</span></h2>
+        <ol class="showcase" th:unless="${profile.showcase.empty}">
+            <li th:each="g : ${profile.showcase}">
+                <a th:href="@{/games/{id}(id=${g.productId})}">
+                    <img th:src="${g.imageUrl}" th:alt="${g.name}" loading="lazy" width="460" height="215">
+                    <span th:text="${g.name}">Deep Rock Galactic</span>
+                </a>
+            </li>
+        </ol>
+        <p class="text-secondary" th:if="${profile.showcase.empty}">Pick up to four games you bought here to show at the top of your profile.
+            <a th:href="@{/account/profile}">Choose favourites</a></p>
+    </section>
+
+    <div class="row g-4 profile-section">
+        <section class="col-lg-8">
+            <h2 class="profile-h"><svg th:replace="~{layout :: icon('chat')}"></svg>
+                Reviews <span class="tab-count" th:if="${profile.reviewCount > 0}" th:text="${profile.reviewCount}">3</span></h2>
+            <ol class="review-list" th:unless="${profile.reviews.empty}">
+                <li th:each="r : ${profile.reviews}">
+                    <article th:replace="~{community/fragments :: review(${r}, true)}"></article>
+                </li>
+            </ol>
+            <p class="text-secondary" th:if="${profile.reviews.empty}"
+               th:text="${profile.own} ? 'You haven\'t reviewed anything yet. Open a game you bought and use its Reviews tab.' : |${name} hasn’t reviewed anything yet.|">No reviews yet.</p>
+        </section>
+
+        <section class="col-lg-4">
+            <h2 class="profile-h"><svg th:replace="~{layout :: icon('clock')}"></svg> Recent activity</h2>
+            <ol class="activity" th:unless="${profile.activity.empty}">
+                <li th:each="act : ${profile.activity}" th:classappend="${#strings.toLowerCase(act.kind.name())}">
+                    <span class="activity-icon"><svg th:replace="~{layout :: icon(${act.kind.name() == 'BOUGHT'} ? 'bag'
+                            : (${act.kind.name() == 'RECOMMENDED'} ? 'thumb-up' : 'thumb-down'))}"></svg></span>
+                    <span class="activity-text">
+                        <th:block th:switch="${act.kind.name()}">
+                            <th:block th:case="'BOUGHT'">Bought</th:block>
+                            <th:block th:case="'RECOMMENDED'">Recommended</th:block>
+                            <th:block th:case="*">Didn't recommend</th:block>
+                        </th:block>
+                        <a th:href="@{/games/{id}(id=${act.games[0].productId})}" th:text="${act.games[0].name}">Celeste</a><th:block
+                           th:if="${act.games.size() == 2}"> and <a th:href="@{/games/{id}(id=${act.games[1].productId})}" th:text="${act.games[1].name}">Balatro</a></th:block><th:block
+                           th:if="${act.games.size() > 2}" th:text="| and ${act.games.size() - 1} more|"> and 2 more</th:block>
+                        <time th:datetime="${act.at}" th:text="${@fmt.ago(act.at)}">3 days ago</time>
+                    </span>
+                </li>
+            </ol>
+            <p class="text-secondary" th:if="${profile.activity.empty and !profile.libraryHidden}">Nothing yet.</p>
+            <p class="text-secondary private-note" th:if="${profile.libraryHidden and !profile.own}">
+                <svg th:replace="~{layout :: icon('eye-off')}"></svg>
+                <span th:text="|${name} keeps their purchases private.|">Private</span></p>
+        </section>
+    </div>
+
+    <!--/* Everything they bought here, unless they keep it private. */-->
+    <section class="profile-section" th:unless="${profile.library.empty}">
+        <h2 class="profile-h"><svg th:replace="~{layout :: icon('shelf')}"></svg>
+            Games bought here <span class="tab-count" th:text="${profile.library.size()}">10</span></h2>
+        <p class="private-note small" th:if="${profile.own and profile.libraryHidden}">
+            <svg th:replace="~{layout :: icon('eye-off')}"></svg>
+            <span>Only you can see this list and your purchases. <a th:href="@{/account/profile}">Change</a></span></p>
+        <ul class="library">
+            <li th:each="g : ${profile.library}">
+                <a th:href="@{/games/{id}(id=${g.productId})}" th:title="${g.name}">
+                    <img th:src="${g.imageUrl}" th:alt="${g.name}" loading="lazy" width="230" height="107"></a>
+            </li>
+        </ul>
+    </section>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

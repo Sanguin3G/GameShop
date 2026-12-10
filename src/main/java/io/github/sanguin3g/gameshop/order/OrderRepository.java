@@ -2,6 +2,7 @@ package io.github.sanguin3g.gameshop.order;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -48,4 +49,35 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @Query("select count(o) from Order o where o.createdAt >= :from and o.createdAt < :to")
     long countBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+    /** The games an account bought, each once, most recently bought first. */
+    @Query("""
+            select new io.github.sanguin3g.gameshop.order.OwnedGame(p.id, p.name, p.imageUrl, min(o.createdAt))
+            from OrderItem i join i.order o join i.product p
+            where o.account.id = :accountId
+            group by p.id, p.name, p.imageUrl
+            order by min(o.createdAt) desc, p.name
+            """)
+    List<OwnedGame> findOwnedGames(@Param("accountId") Long accountId);
+
+    @Query("select count(i) > 0 from OrderItem i where i.order.account.id = :accountId and i.product.id = :productId")
+    boolean owns(@Param("accountId") Long accountId, @Param("productId") Long productId);
+
+    /** How many different games each of these accounts bought (accounts with none are left out). */
+    @Query("""
+            select new io.github.sanguin3g.gameshop.order.AccountGames(o.account.id, count(distinct i.product.id))
+            from OrderItem i join i.order o
+            where o.account.id in :accountIds
+            group by o.account.id
+            """)
+    List<AccountGames> countOwnedGames(@Param("accountIds") Collection<Long> accountIds);
+
+    /** An account's latest purchases, one row per game, newest order first. */
+    @Query("""
+            select new io.github.sanguin3g.gameshop.order.PurchaseLine(o.id, o.createdAt, p.id, p.name, p.imageUrl)
+            from OrderItem i join i.order o join i.product p
+            where o.account.id = :accountId
+            order by o.createdAt desc, p.name
+            """)
+    List<PurchaseLine> findPurchaseLines(@Param("accountId") Long accountId, Pageable pageable);
 }

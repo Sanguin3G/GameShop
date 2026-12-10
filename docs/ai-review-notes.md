@@ -31,6 +31,10 @@ Steam's API doesn't return the AI disclosure, and scraping the store page would 
 | `./mvnw` would fail on Linux CI | `mvnw` was committed without the execute bit | `git update-index --chmod=+x mvnw` | "Add MockMvc tests and CI" |
 | Trailers had no quality picker in Chrome | Chrome now plays HLS natively, so the "native first" check skipped hls.js | hls.js first, native only where it can't run | "Add a media slideshow, Steam reviews and 16 games" |
 | News snippets showed a stray `\` | Steam escapes brackets meant as text (`\[RC:EA:04]`); stripping BBCode left the backslash | Escaped brackets kept as text, with a unit test | "Add a media slideshow, Steam reviews and 16 games" |
+| Profile pages stopped the app from starting | `showcase.position` was `SMALLINT`; Hibernate expects `INTEGER` for an `@OrderColumn` | Column made `INT` | "Add player profiles, reviews and icons" |
+| Game page failed to render after adding reviews | A Thymeleaf text literal used SQL-style `''` for an apostrophe | Escaped as `\'` | "Add player profiles, reviews and icons" |
+| Saving a profile reshuffled the favourites | Ticked boxes post in library order, not in the order shown | Kept games keep their place, new picks go last; unit test | "Add player profiles, reviews and icons" |
+| Game page scrolled sideways on phones | Bootstrap's `g-5` gutter is wider than the container padding at 375px | `g-4 g-lg-5` | "Add player profiles, reviews and icons" |
 | Deadlock couldn't be added | `release_date` was `NOT NULL`; Valve hasn't announced a date | Column made optional; pages show "not announced", Newest sorts it last | "Add a media slideshow, Steam reviews and 16 games" |
 
 ## Decisions to be able to explain

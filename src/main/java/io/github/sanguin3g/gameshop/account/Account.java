@@ -1,13 +1,20 @@
 package io.github.sanguin3g.gameshop.account;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 public class Account {
@@ -30,6 +37,20 @@ public class Account {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    // Profile: a short bio, up to four favourite games, and whether the games they bought
+    // and their recent purchases are shown to others.
+    @Column(length = 280)
+    private String bio;
+
+    @Column(name = "show_library", nullable = false)
+    private boolean showLibrary = true;
+
+    @ElementCollection(fetch = FetchType.EAGER) // four ids at most; pages read them outside a transaction
+    @CollectionTable(name = "showcase", joinColumns = @JoinColumn(name = "account_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "product_id")
+    private List<Long> showcase = new ArrayList<>();
+
     protected Account() {
         // for JPA
     }
@@ -46,6 +67,14 @@ public class Account {
 
     public void changeRole(Role newRole) {
         this.role = newRole;
+    }
+
+    /** The caller has checked that every showcased game was bought by this account. */
+    public void updateProfile(String bio, boolean showLibrary, List<Long> showcase) {
+        this.bio = bio == null || bio.isBlank() ? null : bio.strip();
+        this.showLibrary = showLibrary;
+        this.showcase.clear();
+        this.showcase.addAll(showcase);
     }
 
     public boolean isAdmin() {
@@ -70,6 +99,18 @@ public class Account {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public boolean isShowLibrary() {
+        return showLibrary;
+    }
+
+    public List<Long> getShowcase() {
+        return List.copyOf(showcase);
     }
 
     @Override

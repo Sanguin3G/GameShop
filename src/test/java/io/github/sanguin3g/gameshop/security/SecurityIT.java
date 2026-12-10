@@ -29,14 +29,14 @@ class SecurityIT {
     @Test
     void guestsCanBrowseAndFillACart() throws Exception {
         for (String page : new String[] {"/", "/?q=witcher", "/games/1", "/games/82", "/discover", "/about",
-                "/search/suggest?q=wit", "/cart", "/login", "/register"}) {
+                "/search/suggest?q=wit", "/cart", "/login", "/register", "/u/maya.chen", "/games/6#reviews"}) {
             mvc.perform(get(page)).andExpect(status().isOk());
         }
     }
 
     @Test
     void checkoutAndOrdersAskGuestsToSignIn() throws Exception {
-        for (String page : new String[] {"/checkout", "/orders", "/account"}) {
+        for (String page : new String[] {"/checkout", "/orders", "/account", "/account/profile"}) {
             mvc.perform(get(page)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
         }
     }
@@ -49,7 +49,7 @@ class SecurityIT {
     @Test
     @WithUserDetails("maya.chen")
     void customersSeeTheirOwnPagesButNotTheBackOffice() throws Exception {
-        for (String page : new String[] {"/orders", "/account", "/discover"}) {
+        for (String page : new String[] {"/orders", "/account", "/account/profile", "/u/maya.chen", "/games/24", "/discover"}) {
             mvc.perform(get(page)).andExpect(status().isOk());
         }
         mvc.perform(get("/admin")).andExpect(status().isForbidden());

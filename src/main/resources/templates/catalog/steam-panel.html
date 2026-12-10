@@ -25,6 +25,7 @@
             <strong th:text="${#numbers.formatInteger(steam.playersNow, 1, 'COMMA')}">6,960</strong> playing now
         </span>
         <span class="strip-item" th:if="${steam.reviewScore != null}">
+            <svg th:replace="~{layout :: icon(${steam.reviewScore.score >= 6} ? 'thumb-up' : (${steam.reviewScore.score == 5} ? 'chat' : 'thumb-down'))}"></svg>
             <strong th:text="|${steam.reviewScore.percent}%|">97%</strong> of
             <th:block th:text="${#numbers.formatInteger(steam.reviewScore.count, 1, 'COMMA')}">307,797</th:block> Steam reviews positive
         </span>
@@ -32,6 +33,7 @@
             <strong th:text="${#numbers.formatInteger(steam.reviews, 1, 'COMMA')}">307,796</strong> Steam reviews
         </span>
         <span class="strip-item" th:if="${steam.metacritic != null}">
+            <svg th:replace="~{layout :: icon('star')}"></svg>
             Metacritic <strong th:text="${steam.metacritic}">85</strong>
         </span>
     </div>

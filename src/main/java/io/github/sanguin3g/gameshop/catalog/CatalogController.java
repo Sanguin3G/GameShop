@@ -2,11 +2,14 @@ package io.github.sanguin3g.gameshop.catalog;
 
 import io.github.sanguin3g.gameshop.cart.Cart;
 import io.github.sanguin3g.gameshop.cart.CartService;
+import io.github.sanguin3g.gameshop.community.ReviewForm;
+import io.github.sanguin3g.gameshop.community.ReviewService;
 import io.github.sanguin3g.gameshop.steam.SteamException;
 import io.github.sanguin3g.gameshop.steam.SteamStore;
 import io.github.sanguin3g.gameshop.web.Htmx;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.security.Principal;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -20,12 +23,14 @@ public class CatalogController {
 
     private final CatalogService catalog;
     private final Cart cart;
+    private final ReviewService reviews;
     private final SteamStore steam;
 
-    public CatalogController(CatalogService catalog, Cart cart, SteamStore steam) {
+    public CatalogController(CatalogService catalog, Cart cart, SteamStore steam, ReviewService reviews) {
         this.catalog = catalog;
         this.cart = cart;
         this.steam = steam;
+        this.reviews = reviews;
     }
 
     /**
@@ -64,7 +69,7 @@ public class CatalogController {
     }
 
     @GetMapping("/games/{id}")
-    public String detail(@PathVariable Long id, Model model) {
+    public String detail(@PathVariable Long id, Principal principal, Model model) {
         Product product = catalog.product(id);
         model.addAttribute("product", product);
         if (product.isAddOn()) {
@@ -78,6 +83,10 @@ public class CatalogController {
         }
         model.addAttribute("inCart", cart.quantityOf(id));
         model.addAttribute("maxQuantity", Math.min(product.getStock(), CartService.MAX_PER_PRODUCT));
+        model.addAttribute("reviews", reviews.forGame(id, principal == null ? null : principal.getName()));
+        if (!model.containsAttribute("reviewForm")) { // kept from a failed post (see CommunityController)
+            model.addAttribute("reviewForm", ReviewForm.empty());
+        }
         return "catalog/detail";
     }
 

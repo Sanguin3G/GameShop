@@ -21,7 +21,7 @@
             <tbody>
             <tr th:each="o : ${orders.content}">
                 <td class="ps-3"><a class="order-no" th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="|#${o.id}|">#1</a></td>
-                <td><span class="person"><span th:replace="~{layout :: monogram(${o.customer})}"></span><span th:text="${o.customer}">customer</span></span></td>
+                <td><a class="person" th:href="@{/u/{name}(name=${o.customer})}" title="Open their profile"><span th:replace="~{layout :: monogram(${o.customer})}"></span><span th:text="${o.customer}">customer</span></a></td>
                 <td><time th:datetime="${o.createdAt}" th:title="${@fmt.dateTime(o.createdAt)}" th:text="${@fmt.ago(o.createdAt)}">today</time></td>
                 <td class="text-center" th:text="${o.itemCount}">1</td>
                 <td class="text-end pe-3 fw-bold tabular" th:text="${@fmt.money(o.total)}">$9.99</td>

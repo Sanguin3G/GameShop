@@ -22,6 +22,7 @@ public class Formats {
     }
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
+    private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US);
     private static final DateTimeFormatter DATE_TIME =
             DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm", Locale.US).withZone(ZoneId.systemDefault());
 
@@ -39,6 +40,11 @@ public class Formats {
 
     public String dateTime(Instant instant) {
         return instant == null ? "" : DATE_TIME.format(instant);
+    }
+
+    /** "March 2026", for "member since". */
+    public String month(Instant instant) {
+        return instant == null ? "" : MONTH.format(instant.atZone(clock.getZone()));
     }
 
     /** "just now", "5 minutes ago", "3 days ago"; older than a month shows the date. */

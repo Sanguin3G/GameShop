@@ -44,7 +44,7 @@
                                 <button class="btn btn-sm btn-outline-primary" type="submit" name="quantity"
                                         th:value="${line.quantity + 1}" aria-label="One more">+</button>
                                 <button class="btn btn-sm btn-link text-danger ms-1" type="submit" name="quantity"
-                                        value="0">Remove</button>
+                                        value="0"><svg th:replace="~{layout :: icon('trash')}"></svg> Remove</button>
                             </form>
                         </div>
                         <strong class="cart-subtotal" th:text="${@fmt.money(line.subtotal())}">$9.99</strong>

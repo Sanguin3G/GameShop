@@ -18,7 +18,13 @@
             <div class="surface h-100">
                 <h2 class="h5">Orders</h2>
                 <p class="text-secondary">See what you bought and what you paid.</p>
-                <a class="btn btn-outline-primary" th:href="@{/orders}">My orders</a>
+                <a class="btn btn-outline-primary" th:href="@{/orders}"><svg th:replace="~{layout :: icon('orders')}"></svg> My orders</a>
+                <h2 class="h5 mt-4">Profile</h2>
+                <p class="text-secondary">Your favourites, reviews and the games you bought, as others see them.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-primary" th:href="@{/u/{name}(name=${account.username})}"><svg th:replace="~{layout :: icon('user')}"></svg> View profile</a>
+                    <a class="btn btn-quiet" th:href="@{/account/profile}"><svg th:replace="~{layout :: icon('pencil')}"></svg> Edit</a>
+                </div>
             </div>
         </div>
         <div class="col-lg-8">

@@ -303,3 +303,22 @@ document.addEventListener('keydown', (event) => {
         field.addEventListener('change', () => update(field));
     });
 })();
+
+// Profile editor: at most four favourites; the rest are disabled once four are picked.
+document.addEventListener('change', (event) => {
+    const list = event.target.closest('[data-pick-max]');
+    if (!list) return;
+    const boxes = [...list.querySelectorAll('input[type=checkbox]')];
+    const full = boxes.filter((b) => b.checked).length >= Number(list.dataset.pickMax);
+    boxes.forEach((b) => { b.disabled = full && !b.checked; });
+});
+document.querySelectorAll('[data-pick-max] input:checked').forEach((box) => box.dispatchEvent(new Event('change', { bubbles: true })));
+
+// A link to /games/1#reviews opens that tab: #name shows the tab whose pane is #tab-name.
+document.addEventListener('DOMContentLoaded', () => {
+    const tab = location.hash && document.querySelector(`[data-bs-target="#tab-${CSS.escape(location.hash.slice(1))}"]`);
+    if (tab && window.bootstrap) {
+        window.bootstrap.Tab.getOrCreateInstance(tab).show();
+        tab.scrollIntoView({ block: 'start' });
+    }
+});

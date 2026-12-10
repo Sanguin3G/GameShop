@@ -16,7 +16,7 @@ The running app serves templates and static files from `target/classes`, so edit
 
 JVM options for `spring-boot:run` and the tests are in the `jvm.flags` property in `pom.xml`.
 
-The migrations in `db/migration` are still edited in place, since nothing is deployed yet. After changing a migration that has already run (V1 to V3), reset the database: `docker compose down -v && docker compose up -d`.
+The migrations in `db/migration` are still edited in place, since nothing is deployed yet. After changing a migration that has already run (V1 to V4), reset the database: `docker compose down -v && docker compose up -d`.
 
 ## Code
 
