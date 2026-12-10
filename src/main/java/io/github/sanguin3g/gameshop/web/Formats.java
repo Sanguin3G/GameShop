@@ -70,6 +70,22 @@ public class Formats {
         return DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US).format(clock.instant().atZone(clock.getZone()));
     }
 
+    /** The name to greet someone by: "admin" for admin@gamestore.com, "maya" for maya.chen. */
+    public String firstName(String username) {
+        String name = username == null ? "" : username.split("[@._]")[0];
+        return name.isEmpty() ? "there" : name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+    }
+
+    /** The letter on someone's monogram. */
+    public String initial(String username) {
+        return username == null || username.isBlank() ? "?" : username.substring(0, 1).toUpperCase(Locale.ROOT);
+    }
+
+    /** One of five monogram colours, always the same for the same person. */
+    public int tone(String username) {
+        return username == null ? 0 : Math.floorMod(username.toLowerCase(Locale.ROOT).hashCode(), 5);
+    }
+
     private static String plural(long n, String unit) {
         return n + " " + unit + (n == 1 ? "" : "s");
     }

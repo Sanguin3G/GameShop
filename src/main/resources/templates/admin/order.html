@@ -5,35 +5,42 @@
 <main>
     <div class="admin-head">
         <div>
+            <a class="back-link" th:href="@{/admin/orders}">← Orders</a>
             <h1 th:text="|Order #${order.id}|">Order</h1>
-            <p th:text="|${order.account.username}, ${@fmt.dateTime(order.createdAt)}|">customer</p>
         </div>
-        <a class="btn btn-outline-primary" th:href="@{/admin/orders}">All orders</a>
     </div>
 
-    <section class="panel p-0 table-responsive">
-        <table class="table mb-0">
-            <thead><tr><th class="ps-3">Game</th><th>Unit price</th><th class="text-center">Qty</th><th class="text-end pe-3">Subtotal</th></tr></thead>
-            <tbody>
-            <tr th:each="item : ${order.items}">
-                <td class="ps-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <img th:src="${item.product.imageUrl}" width="96" height="45" alt="">
-                        <a th:href="@{/admin/products/{id}/edit(id=${item.product.id})}" th:text="${item.product.name}">Game</a>
-                    </div>
-                </td>
-                <td th:text="${@fmt.money(item.unitPrice)}">$9.99</td>
-                <td class="text-center" th:text="${item.quantity}">1</td>
-                <td class="text-end pe-3" th:text="${@fmt.money(item.subtotal)}">$9.99</td>
-            </tr>
-            </tbody>
-        </table>
-        <div class="leader px-3 py-3 border-top">
-            <span class="fw-bold">Total</span>
-            <span class="display-font fs-4" th:text="${@fmt.money(order.totalAmount)}">$9.99</span>
+    <div class="order-desk">
+        <!--/* The order as the customer's receipt. Prices are what they paid, whatever the shop charges now. */-->
+        <div class="receipt">
+            <div class="receipt-head">
+                <strong th:text="|GameShop #${order.id}|">GameShop #1</strong>
+                <span th:text="${@fmt.dateTime(order.createdAt)}">Dec 10, 2026</span>
+            </div>
+            <ul class="receipt-lines">
+                <li th:each="item : ${order.items}">
+                    <a class="receipt-name" th:href="@{/admin/products/{id}/edit(id=${item.product.id})}" th:text="${item.product.name}">Game</a>
+                    <span class="receipt-qty" th:text="${item.quantity > 1} ? |${item.quantity} × ${@fmt.money(item.unitPrice)}| : ''">2 × $9.99</span>
+                    <span class="receipt-amount" th:text="${@fmt.money(item.subtotal)}">$9.99</span>
+                </li>
+            </ul>
+            <div class="receipt-total">
+                <span>Total paid</span>
+                <strong th:text="${@fmt.money(order.totalAmount)}">$9.99</strong>
+            </div>
+            <p class="receipt-foot">Prices are what the customer paid. Later price changes don't touch this order.</p>
         </div>
-    </section>
-    <p class="text-secondary mt-3 small">Prices are the ones the customer paid; later price changes don't affect this order.</p>
+
+        <aside class="panel order-customer">
+            <h2 class="h6 text-secondary mb-3">Customer</h2>
+            <div class="person">
+                <span th:replace="~{layout :: monogram(${order.account.username})}"></span>
+                <strong th:text="${order.account.username}">customer</strong>
+            </div>
+            <p class="small text-secondary mt-3 mb-0" th:text="|Customer since ${@fmt.dateTime(order.account.createdAt)}.|">Since 2026.</p>
+            <a class="more-link small mt-3 d-inline-flex" th:href="@{/admin/accounts}">Accounts</a>
+        </aside>
+    </div>
 </main>
 </body>
 </html>

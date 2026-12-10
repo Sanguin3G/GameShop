@@ -11,15 +11,16 @@
     </div>
 
     <section class="panel p-0 table-responsive">
-        <table class="table table-striped mb-0">
+        <table class="table ledger mb-0">
             <thead><tr><th class="ps-3">Username</th><th>Joined</th><th>Role</th><th></th></tr></thead>
             <tbody>
             <tr th:each="a : ${accounts}" th:with="me=${a.username.equalsIgnoreCase(#authentication.name)}">
                 <td class="ps-3">
-                    <span th:text="${a.username}">user</span>
-                    <span class="badge text-bg-secondary ms-1" th:if="${me}">you</span>
+                    <span class="person"><span th:replace="~{layout :: monogram(${a.username})}"></span>
+                        <span class="fw-bold" th:text="${a.username}">user</span>
+                        <span class="you-tag" th:if="${me}">you</span></span>
                 </td>
-                <td th:text="${@fmt.dateTime(a.createdAt)}">2026</td>
+                <td class="text-secondary"><time th:datetime="${a.createdAt}" th:title="${@fmt.dateTime(a.createdAt)}" th:text="${@fmt.ago(a.createdAt)}">2026</time></td>
                 <td>
                     <form th:action="@{/admin/accounts/{id}/role(id=${a.id})}" method="post" class="d-flex gap-2">
                         <label class="visually-hidden" th:for="|role-${a.id}|">Role</label>
@@ -32,7 +33,7 @@
                 <td class="text-end">
                     <form th:action="@{/admin/accounts/{id}/delete(id=${a.id})}" method="post" th:unless="${me}"
                           th:data-confirm="|Remove ${a.username} and their orders?|">
-                        <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                        <button class="btn btn-sm btn-quiet danger" type="submit">Remove</button>
                     </form>
                 </td>
             </tr>

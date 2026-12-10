@@ -166,3 +166,30 @@ document.addEventListener('keydown', (event) => {
         }
     });
 })();
+
+// Admin game editor: the shop card on the right follows the form as you type.
+(() => {
+    const card = document.querySelector('.preview-card');
+    if (!card) return;
+    const out = (key) => card.querySelector(`[data-preview-out="${key}"]`);
+    const money = (value) => {
+        const n = Number(value);
+        return !value || Number.isNaN(n) || n === 0 ? 'Free' : '$' + n.toFixed(2);
+    };
+    const update = (field) => {
+        const key = field.dataset.preview;
+        const target = out(key);
+        if (!target) return;
+        if (key === 'image') target.src = field.value;
+        else if (key === 'price') target.textContent = money(field.value);
+        else if (key === 'pick') target.hidden = !field.checked;
+        else if (key === 'category') target.textContent = field.value ? field.options[field.selectedIndex].text : '';
+        else if (key === 'date') target.textContent = field.value ? field.value.slice(0, 4) : '';
+        else target.textContent = field.value;
+    };
+    document.querySelectorAll('[data-preview]').forEach((field) => {
+        update(field);
+        field.addEventListener('input', () => update(field));
+        field.addEventListener('change', () => update(field));
+    });
+})();

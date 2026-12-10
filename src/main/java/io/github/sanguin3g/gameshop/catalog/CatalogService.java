@@ -78,8 +78,26 @@ public class CatalogService {
 
     private static final int SUGGESTIONS = 6;
 
-    public Page<Product> adminPage(int page) {
-        return products.browse(null, "", true, PageRequest.of(Math.max(page, 0), ADMIN_PAGE_SIZE, SortOption.NAME.getSort()));
+    public Page<Product> adminPage(int page, String search, ShelfFilter filter) {
+        Integer maxStock = switch (filter) {
+            case LOW -> 5;
+            case OUT -> 0;
+            default -> null;
+        };
+        return products.shelf(search == null ? "" : search.strip(), maxStock,
+                filter == ShelfFilter.ADD_ONS, filter == ShelfFilter.PICKS,
+                PageRequest.of(Math.max(page, 0), ADMIN_PAGE_SIZE, SortOption.NAME.getSort()));
+    }
+
+    /** How many games each quick filter would show, for the counts on the filter chips. */
+    public java.util.Map<String, Long> shelfCounts() {
+        // Keyed by name: Thymeleaf's map lookup (counts[f.name()]) can't convert to an enum key.
+        return java.util.Map.of(
+                ShelfFilter.ALL.name(), products.count(),
+                ShelfFilter.LOW.name(), products.countByStockLessThanEqual(5),
+                ShelfFilter.OUT.name(), products.countByStock(0),
+                ShelfFilter.ADD_ONS.name(), products.countByBaseGameIsNotNull(),
+                ShelfFilter.PICKS.name(), products.countByStaffPickTrue());
     }
 
     public Category category(Long id) {

@@ -6,6 +6,7 @@ import io.github.sanguin3g.gameshop.account.Role;
 import io.github.sanguin3g.gameshop.catalog.CatalogService;
 import io.github.sanguin3g.gameshop.catalog.Product;
 import io.github.sanguin3g.gameshop.catalog.ProductForm;
+import io.github.sanguin3g.gameshop.catalog.ShelfFilter;
 import io.github.sanguin3g.gameshop.catalog.ProductInUseException;
 import io.github.sanguin3g.gameshop.order.OrderService;
 import io.github.sanguin3g.gameshop.order.ProductSales;
@@ -86,8 +87,15 @@ public class AdminController {
     // ---- games ----
 
     @GetMapping("/products")
-    public String products(@RequestParam(defaultValue = "1") int page, Model model) {
-        model.addAttribute("products", catalog.adminPage(page - 1));
+    public String products(@RequestParam(defaultValue = "1") int page,
+                           @RequestParam(defaultValue = "") String q,
+                           @RequestParam(defaultValue = "all") String show, Model model) {
+        ShelfFilter filter = ShelfFilter.from(show);
+        model.addAttribute("products", catalog.adminPage(page - 1, q, filter));
+        model.addAttribute("q", q.strip());
+        model.addAttribute("filter", filter);
+        model.addAttribute("filters", ShelfFilter.values());
+        model.addAttribute("counts", catalog.shelfCounts());
         return "admin/products";
     }
 

@@ -947,3 +947,98 @@ details.fold summary { cursor: pointer; font-weight: 700; }
 .tape-note::before { content: ""; position: absolute; top: -9px; left: 1.4rem; width: 70px; height: 18px; border-radius: 2px;
     background: color-mix(in srgb, var(--gs-sticker) 70%, transparent); transform: rotate(-4deg); }
 .tape-note code { color: #1e6b52; background: rgba(30, 107, 82, .08); padding: 0 .25rem; border-radius: 4px; }
+
+/* ---------- admin: the back office ---------- */
+.tabular { font-variant-numeric: tabular-nums; }
+.min-w-0 { min-width: 0; }
+.back-link { display: inline-block; margin-bottom: .3rem; color: var(--gs-muted); font-weight: 700; font-size: .9rem; text-decoration: none; }
+.back-link:hover { color: var(--gs-primary); }
+
+/* Ledger tables: no zebra stripes, dashed rules like a ledger book, the row under the pointer gets a green edge. */
+.ledger { --bs-table-striped-bg: transparent; }
+.ledger thead th { position: sticky; top: 0; z-index: 1; background: var(--gs-surface); border-bottom: 2px solid var(--gs-line);
+    font-size: .82rem; padding-top: .8rem; padding-bottom: .6rem; }
+.ledger tbody td { border-bottom: 1px dashed var(--gs-line); padding-top: .7rem; padding-bottom: .7rem; vertical-align: middle; }
+.ledger tbody tr:last-child td { border-bottom: 0; }
+.ledger tbody tr:hover td { background: color-mix(in srgb, var(--gs-primary-soft) 40%, transparent); }
+.ledger tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--gs-primary); }
+.ledger a { color: var(--gs-ink); text-decoration: none; }
+.ledger a:hover { color: var(--gs-primary); text-decoration: underline; }
+
+/* Monograms: a person's initial on one of five colours from the palette. */
+.monogram { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px;
+    font-family: var(--gs-display); font-weight: 800; font-size: .9rem; color: #fff; }
+.monogram.tone-0 { background: #1e6b52; }
+.monogram.tone-1 { background: #b4541e; }
+.monogram.tone-2 { background: #6a4c93; }
+.monogram.tone-3 { background: #2f6690; }
+.monogram.tone-4 { background: #8a6a12; }
+.person { display: inline-flex; align-items: center; gap: .6rem; }
+.you-tag { font-size: .72rem; font-weight: 800; padding: 0 .4rem; border-radius: 4px; background: var(--gs-sticker); color: var(--gs-on-sticker); transform: rotate(-4deg); }
+.order-no { font-family: var(--gs-display); font-weight: 800; font-size: 1.05rem; }
+
+/* Quiet buttons: secondary actions that don't shout; Delete only turns red when you mean it. */
+.btn-quiet { --bs-btn-color: var(--gs-muted); --bs-btn-hover-color: var(--gs-ink); --bs-btn-hover-bg: var(--gs-surface-2); --bs-btn-border-color: transparent;
+    --bs-btn-hover-border-color: transparent; font-weight: 700; }
+.btn-quiet.danger { --bs-btn-hover-color: var(--gs-bad); --bs-btn-hover-bg: var(--gs-bad-soft); }
+
+/* Games: filter chips and search above the ledger */
+.shelf-tools { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.filter-chips a { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .75rem; border-radius: 999px; border: 1px solid var(--gs-line);
+    background: var(--gs-surface); color: var(--gs-muted); font-weight: 700; font-size: .9rem; text-decoration: none; }
+.filter-chips a:hover { color: var(--gs-ink); border-color: var(--gs-muted); }
+.filter-chips a.active { background: var(--gs-ink); border-color: var(--gs-ink); color: var(--gs-surface); }
+.chip-count { font-size: .75rem; padding: 0 .4rem; border-radius: 999px; background: var(--gs-surface-2); color: var(--gs-ink); font-variant-numeric: tabular-nums; }
+.filter-chips a.active .chip-count { background: var(--gs-sticker); color: var(--gs-on-sticker); }
+.shelf-tools .search-box { width: min(280px, 100%); background: var(--gs-surface); }
+
+/* Stock as a shelf-edge label: a little tag with a punched hole, amber when low, red when out. */
+.shelf-label { width: 78px; padding: .3rem .5rem .3rem 1.35rem; border: 1px solid var(--gs-line); border-radius: 4px 8px 8px 4px;
+    background: radial-gradient(circle at .6rem 50%, var(--gs-bg) 3px, transparent 3.5px), var(--gs-surface-2);
+    color: var(--gs-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+.shelf-label:focus { outline: none; border-color: var(--gs-primary); box-shadow: 0 0 0 3px var(--bs-focus-ring-color); }
+.shelf-label.low { background: radial-gradient(circle at .6rem 50%, var(--gs-bg) 3px, transparent 3.5px), var(--gs-warn-soft); color: var(--gs-warn); }
+.shelf-label.out { background: radial-gradient(circle at .6rem 50%, var(--gs-bg) 3px, transparent 3.5px), var(--gs-bad-soft); color: var(--gs-bad); }
+.pick-flag { display: inline-block; margin-left: .35rem; padding: 0 .4rem; font-size: .72rem; font-weight: 800; border-radius: 4px;
+    background: var(--gs-sticker); color: var(--gs-on-sticker); transform: rotate(-3deg); vertical-align: 2px; }
+
+/* Dashboard: revenue printed on till paper */
+.stat-tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.stat-tile.till { background: var(--gs-paper); color: var(--gs-paper-ink); border-color: transparent; border-radius: 4px;
+    box-shadow: 0 8px 16px -12px rgba(40, 25, 10, .6);
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+            mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+    padding-bottom: 1.5rem; }
+.stat-tile.till .label, .stat-tile.till .note { color: var(--gs-paper-muted); }
+.stat-tile.till .up { color: #1f7a4a; }
+.stat-tile.till .down { color: #b3362a; }
+.stat-tile .note a { color: inherit; }
+
+/* Game editor: sections on the left, the live card and Save on the right */
+.product-editor { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 1100px) { .product-editor { grid-template-columns: minmax(0, 1fr) 280px; } }
+.editor-fields { display: grid; gap: 1rem; min-width: 0; }
+.editor-section { margin: 0; }
+.editor-section legend { float: left; width: 100%; font-family: var(--gs-display); font-weight: 800; font-size: 1.1rem; margin-bottom: .8rem; }
+.editor-side { position: sticky; top: 1.5rem; }
+.editor-side-label { color: var(--gs-muted); font-size: .85rem; margin-bottom: .6rem; }
+.preview-card { transform: rotate(-1deg); pointer-events: none; }
+.preview-card h3 { font-size: 1.05rem; }
+.editor-save { margin-top: 1.4rem; }
+@media (max-width: 1099.98px) {
+    .editor-side { position: static; display: grid; grid-template-columns: 200px 1fr; gap: 1rem; align-items: end; }
+    .editor-side-label { grid-column: 1 / -1; margin: 0; }
+}
+@media (max-width: 575.98px) { .editor-side { grid-template-columns: 1fr; } }
+
+/* Order detail: the receipt beside the customer */
+.order-desk { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 900px) { .order-desk { grid-template-columns: minmax(0, 480px) 260px; } }
+.order-desk .receipt-name { color: inherit; }
+
+@media (max-width: 575.98px) {
+    .stat-tile.till { grid-column: 1 / -1; }
+    .stat-tile .value { font-size: 1.7rem; }
+    .ledger img { width: 64px; height: 30px; }
+}

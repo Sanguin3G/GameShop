@@ -5,8 +5,10 @@
 <main>
     <div class="admin-head">
         <div>
-            <h1><span th:text="${@fmt.greeting()}">Good afternoon</span>, <span sec:authentication="name">admin</span></h1>
-            <p th:text="${@fmt.today()}">Thursday, December 10</p>
+            <h1 th:text="|${@fmt.greeting()}, ${@fmt.firstName(#authentication.name)}|">Good afternoon, Admin</h1>
+            <p><span th:text="${@fmt.today()}">Thursday, December 10</span>.
+                <span th:text="${rail.ordersToday == 0} ? 'No orders yet today.' : |${rail.ordersToday} order${rail.ordersToday == 1 ? '' : 's'} so far today, ${@fmt.money(rail.revenueToday)} in the till.|">3 orders today.</span>
+                <a th:if="${lowStockCount > 0}" th:href="@{/admin/products(show='low')}" th:text="|${lowStockCount} game${lowStockCount == 1 ? '' : 's'} to restock.|">8 to restock.</a></p>
         </div>
     </div>
 
@@ -19,7 +21,8 @@
 
     <!--/* The last 30 days, compared with the 30 days before (ShopStats). */-->
     <section class="stat-tiles" aria-label="Last 30 days">
-        <div class="stat-tile">
+        <!--/* Revenue is money in the till, so it's printed on till paper. */-->
+        <div class="stat-tile till">
             <div class="label">Revenue, last 30 days</div>
             <div class="value" th:text="${@fmt.money(stats.revenue)}">$0</div>
             <div class="note" th:with="c=${stats.revenueChange()}">
@@ -43,7 +46,7 @@
         <div class="stat-tile">
             <div class="label">Low on stock</div>
             <div class="value" th:text="${stats.lowStock}">0</div>
-            <div class="note" th:text="${stats.soldOut == 0} ? 'None sold out' : |${stats.soldOut} sold out|">1 sold out</div>
+            <div class="note"><a th:href="@{/admin/products(show='low')}" th:text="${stats.soldOut == 0} ? 'None sold out' : |${stats.soldOut} sold out|">1 sold out</a></div>
         </div>
     </section>
 
@@ -52,7 +55,7 @@
             <section class="panel h-100">
                 <div class="panel-title">
                     <h2><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#alert}"/></svg> Restock soon</h2>
-                    <a class="more-link" th:href="@{/admin/products}">All games <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+                    <a class="more-link" th:href="@{/admin/products(show='low')}">All of them <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
                 </div>
                 <p class="text-secondary mb-0" th:if="${lowStock.empty}">Every game has more than 5 copies.</p>
                 <ul class="activity" th:unless="${lowStock.empty}">
@@ -92,7 +95,7 @@
                 <p class="text-secondary mb-0" th:if="${recentOrders.empty}">No orders yet.</p>
                 <ul class="activity" th:unless="${recentOrders.empty}">
                     <li th:each="o : ${recentOrders}">
-                        <span class="tag" th:text="|#${o.id}|">#1</span>
+                        <span th:replace="~{layout :: monogram(${o.customer})}"></span>
                         <span>
                             <a th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.customer}">customer</a>
                             <span class="text-secondary" th:text="|bought ${o.itemCount} game${o.itemCount == 1 ? '' : 's'} for ${@fmt.money(o.total)}|">bought</span>

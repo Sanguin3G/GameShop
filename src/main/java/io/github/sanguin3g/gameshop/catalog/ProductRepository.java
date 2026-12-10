@@ -31,6 +31,25 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                          @Param("withAddOns") boolean withAddOns,
                          Pageable pageable);
 
+    /** The admin's Games list: a name search plus one quick filter (see ShelfFilter). */
+    @EntityGraph(attributePaths = {"category", "baseGame"})
+    @Query("""
+            select p from Product p
+            where lower(p.name) like lower(concat('%', :search, '%'))
+              and (:maxStock is null or p.stock <= :maxStock)
+              and (:addOnsOnly = false or p.baseGame is not null)
+              and (:picksOnly = false or p.staffPick = true)
+            """)
+    Page<Product> shelf(@Param("search") String search,
+                        @Param("maxStock") Integer maxStock,
+                        @Param("addOnsOnly") boolean addOnsOnly,
+                        @Param("picksOnly") boolean picksOnly,
+                        Pageable pageable);
+
+    long countByBaseGameIsNotNull();
+
+    long countByStaffPickTrue();
+
     /** findById plus category and base game, because pages show them and lazy loading is off in views. */
     @EntityGraph(attributePaths = {"category", "baseGame"})
     Optional<Product> findWithCategoryById(Long id);

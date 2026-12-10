@@ -6,7 +6,7 @@
     <div class="admin-head">
         <div>
             <h1>Games</h1>
-            <p th:text="|${products.totalElements} games. Change a stock number and it saves on its own.|">Games</p>
+            <p>Change a stock number and it saves on its own.</p>
         </div>
         <div class="d-flex gap-2">
             <a class="btn btn-primary" th:href="@{/admin/products/import}">Add from Steam</a>
@@ -14,38 +14,62 @@
         </div>
     </div>
 
-    <section class="panel p-0 table-responsive">
-        <table class="table table-striped mb-0">
-            <thead><tr><th class="ps-3">Game</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+    <!--/* Quick filters and a name search: plain GET links and a GET form, so every view has its own URL. */-->
+    <div class="shelf-tools">
+        <nav class="filter-chips" aria-label="Show">
+            <a th:each="f : ${filters}" th:href="@{/admin/products(show=${f.param()}, q=${q.empty ? null : q})}"
+               th:classappend="${f == filter} ? 'active'" th:aria-current="${f == filter} ? 'page'">
+                <span th:text="${f.label}">Everything</span> <span class="chip-count" th:text="${counts[f.name()]}">91</span></a>
+        </nav>
+        <form class="search-box" th:action="@{/admin/products}" method="get" role="search">
+            <input type="hidden" name="show" th:value="${filter.param()}" th:if="${filter.name() != 'ALL'}">
+            <label class="visually-hidden" for="games-search">Find a game</label>
+            <input id="games-search" name="q" type="search" th:value="${q}" placeholder="Find a game">
+            <button type="submit" aria-label="Find">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+        </form>
+    </div>
+
+    <div class="empty-state" th:if="${products.empty}">
+        <h2 class="h4" th:text="${q.empty} ? 'Nothing on this shelf.' : |No game called “${q}” here.|">Nothing here.</h2>
+        <p><a th:href="@{/admin/products}">Show every game</a></p>
+    </div>
+
+    <section class="panel p-0 table-responsive" th:unless="${products.empty}">
+        <table class="table ledger mb-0">
+            <thead><tr><th class="ps-3">Game</th><th class="d-none d-md-table-cell">Shelf</th><th class="text-end">Price</th><th>Stock</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
             <tr th:each="p : ${products.content}">
                 <td class="ps-3">
                     <div class="d-flex align-items-center gap-3">
-                        <img th:src="${p.imageUrl}" width="96" height="45" th:alt="${p.name}">
-                        <span><a th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a>
-                            <span class="badge text-bg-primary ms-1" th:if="${p.staffPick}">Staff pick</span>
+                        <img th:src="${p.imageUrl}" width="96" height="45" alt="" loading="lazy">
+                        <span class="min-w-0"><a class="fw-bold" th:href="@{/admin/products/{id}/edit(id=${p.id})}" th:text="${p.name}">Game</a>
+                            <span class="pick-flag" th:if="${p.staffPick}">Staff pick</span>
                             <span class="d-block small text-secondary" th:if="${p.addOn}" th:text="|Add-on for ${p.baseGame.name}|">Add-on</span></span>
                     </div>
                 </td>
-                <td th:text="${p.category.name}">Category</td>
-                <td th:text="${@fmt.money(p.price)}">$9.99</td>
+                <td class="text-secondary d-none d-md-table-cell" th:text="${p.category.name}">Category</td>
+                <td class="text-end fw-bold tabular" th:text="${@fmt.money(p.price)}">$9.99</td>
                 <td>
                     <!--/* Inline edit: HTMX posts the new number when it changes and shows "Saved". */-->
                     <form th:action="@{/admin/products/{id}/stock(id=${p.id})}" method="post"
                           class="d-flex align-items-center gap-2"
                           th:attr="hx-post=@{/admin/products/{id}/stock(id=${p.id})}"
                           hx-trigger="change" th:hx-target="|#stock-status-${p.id}|" hx-swap="innerHTML">
-                        <label class="visually-hidden" th:for="|stock-${p.id}|">Stock</label>
-                        <input class="form-control form-control-sm stock-input" type="number" min="0" name="stock"
+                        <label class="visually-hidden" th:for="|stock-${p.id}|" th:text="|Stock of ${p.name}|">Stock</label>
+                        <input class="shelf-label" type="number" min="0" name="stock"
+                               th:classappend="${p.stock == 0} ? 'out' : (${p.lowStock} ? 'low')"
                                th:id="|stock-${p.id}|" th:value="${p.stock}">
                         <span class="stock-status" th:id="|stock-status-${p.id}|"></span>
                     </form>
                 </td>
-                <td class="text-end text-nowrap">
+                <td class="text-end text-nowrap pe-3">
                     <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/products/{id}/edit(id=${p.id})}">Edit</a>
+                    <a class="btn btn-sm btn-quiet d-none d-lg-inline-block" th:href="@{/games/{id}(id=${p.id})}" th:title="|${p.name} in the shop|">View</a>
                     <form th:action="@{/admin/products/{id}/delete(id=${p.id})}" method="post" class="d-inline"
                           th:data-confirm="|Delete ${p.name}?|">
-                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                        <button class="btn btn-sm btn-quiet danger" type="submit">Delete</button>
                     </form>
                 </td>
             </tr>
@@ -57,7 +81,8 @@
         <ul class="pagination">
             <li class="page-item" th:each="i : ${#numbers.sequence(1, products.totalPages)}"
                 th:classappend="${i == products.number + 1} ? 'active'">
-                <a class="page-link" th:href="@{/admin/products(page=${i})}" th:text="${i}">1</a>
+                <a class="page-link" th:href="@{/admin/products(page=${i}, show=${filter.param()}, q=${q.empty ? null : q})}" th:text="${i}"
+                   th:aria-current="${i == products.number + 1} ? 'page'">1</a>
             </li>
         </ul>
     </nav>

@@ -163,6 +163,10 @@
       th:classappend="${p.stock == 0} ? 'out' : (${p.lowStock} ? 'low' : 'ok')"
       th:text="${p.stock == 0} ? 'Sold out' : (${p.lowStock} ? 'Only ' + ${p.stock} + ' left' : 'In stock')">In stock</span>
 
+<!--/* A person's monogram: their initial on one of five colours, always the same for them. */-->
+<span th:fragment="monogram(name)" class="monogram" th:classappend="|tone-${@fmt.tone(name)}|"
+      th:text="${@fmt.initial(name)}" aria-hidden="true">A</span>
+
 <!--/* The order as a till receipt: used by the cart and checkout. */-->
 <div th:fragment="receipt(view)" class="receipt">
     <div class="receipt-head">

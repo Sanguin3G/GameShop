@@ -5,38 +5,36 @@
 <main>
     <div class="admin-head">
         <div>
+            <a class="back-link" th:href="@{/admin/products}">← Games</a>
             <h1 th:text="${productId == null} ? 'Add a game' : ${form.name}">Game</h1>
             <p th:if="${fromSteam != null}">Filled in from <a th:href="${fromSteam.storeUrl()}" target="_blank" rel="noopener">its
                 Steam page</a>. Nothing is saved until you press Save game.</p>
         </div>
-        <div class="d-flex gap-2">
-            <!--/* A separate form: HTML forms can't sit inside the main one. */-->
-            <form th:if="${productId != null and form.steamAppId != null}" method="post"
-                  th:action="@{/admin/products/{id}/steam(id=${productId})}">
-                <button class="btn btn-outline-primary" type="submit"
-                        title="Name, cover, description and release date. Price, stock and rating stay as they are.">Refresh from Steam</button>
-            </form>
-            <a class="btn btn-outline-primary" th:href="@{/admin/products}">Back to games</a>
-        </div>
+        <!--/* A separate form: HTML forms can't sit inside the main one. */-->
+        <form th:if="${productId != null and form.steamAppId != null}" method="post"
+              th:action="@{/admin/products/{id}/steam(id=${productId})}">
+            <button class="btn btn-outline-primary" type="submit"
+                    title="Name, cover, description and release date. Price, stock and rating stay as they are.">Refresh from Steam</button>
+        </form>
     </div>
 
-    <form class="panel" th:object="${form}" method="post" novalidate
+    <form th:object="${form}" method="post" novalidate class="product-editor"
           th:action="${productId == null} ? @{/admin/products} : @{/admin/products/{id}(id=${productId})}">
-        <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}">Please fix the fields marked below.</div>
-        <div class="row g-4">
-            <div class="col-lg-4" th:if="*{imageUrl != null and !imageUrl.isEmpty()}">
-                <img class="w-100 rounded-3 border" th:src="*{imageUrl}" alt="Current cover">
-            </div>
-            <div class="col">
+        <div class="editor-fields">
+            <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}">Please fix the fields marked below.</div>
+
+            <!--/* Grouped by what each part is for, so a quick price change doesn't mean reading the whole form. */-->
+            <fieldset class="panel editor-section">
+                <legend>On the shelf</legend>
                 <div class="row g-3">
                     <div class="col-md-8">
                         <label class="form-label" for="name">Name</label>
-                        <input class="form-control" th:field="*{name}" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                        <input class="form-control" th:field="*{name}" data-preview="name" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
                         <div class="invalid-feedback" th:errors="*{name}">Error</div>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label" for="categoryId">Category</label>
-                        <select class="form-select" th:field="*{categoryId}" th:classappend="${#fields.hasErrors('categoryId')} ? 'is-invalid'">
+                        <label class="form-label" for="categoryId">Shelf</label>
+                        <select class="form-select" th:field="*{categoryId}" data-preview="category" th:classappend="${#fields.hasErrors('categoryId')} ? 'is-invalid'">
                             <option value="">Choose a shelf</option>
                             <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Category</option>
                         </select>
@@ -49,11 +47,55 @@
                             <option th:each="g : ${games}" th:unless="${g.id == productId}" th:value="${g.id}" th:text="${g.name}">Game</option>
                         </select>
                         <div class="invalid-feedback" th:errors="*{baseGameId}">Error</div>
-                        <div class="form-text">For DLC, expansions, packs and soundtracks. Add-ons are listed on their game's page, not in the catalog.</div>
+                        <div class="form-text">For DLC, expansions, packs and soundtracks. Add-ons are sold from their game's page, not the catalog.</div>
                     </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="staffPick" name="staffPick" value="true"
+                                   data-preview="pick" th:checked="${form.staffPickChecked}">
+                            <label class="form-check-label" for="staffPick">Staff pick: put it on the "What we're playing" shelf</label>
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="panel editor-section">
+                <legend>Price and stock</legend>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label" for="price">Price (USD)</label>
+                        <input class="form-control" type="number" step="0.01" min="0" th:field="*{price}" data-preview="price"
+                               th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{price}">Error</div>
+                        <div class="form-text">0 for free to play.</div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="stock">Stock</label>
+                        <input class="form-control" type="number" min="0" th:field="*{stock}"
+                               th:classappend="${#fields.hasErrors('stock')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{stock}">Error</div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="rating">Rating, 0 to 5</label>
+                        <input class="form-control" type="number" step="0.1" min="0" max="5" th:field="*{rating}" data-preview="rating"
+                               th:classappend="${#fields.hasErrors('rating')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{rating}">Error</div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="releaseDate">Release date</label>
+                        <input class="form-control" type="date" th:field="*{releaseDate}" data-preview="date"
+                               th:classappend="${#fields.hasErrors('releaseDate')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{releaseDate}">Error</div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="panel editor-section">
+                <legend>Cover and Steam</legend>
+                <div class="row g-3">
                     <div class="col-md-8">
                         <label class="form-label" for="imageUrl">Cover image URL</label>
-                        <input class="form-control" th:field="*{imageUrl}" th:classappend="${#fields.hasErrors('imageUrl')} ? 'is-invalid'">
+                        <input class="form-control" th:field="*{imageUrl}" data-preview="image" th:classappend="${#fields.hasErrors('imageUrl')} ? 'is-invalid'">
                         <div class="invalid-feedback" th:errors="*{imageUrl}">Error</div>
                     </div>
                     <div class="col-md-4">
@@ -61,33 +103,14 @@
                         <input class="form-control" type="number" min="1" th:field="*{steamAppId}"
                                th:classappend="${#fields.hasErrors('steamAppId')} ? 'is-invalid'">
                         <div class="invalid-feedback" th:errors="*{steamAppId}">Error</div>
-                        <div class="form-text">Optional. The number in the game's store.steampowered.com address.</div>
+                        <div class="form-text">The number in its store.steampowered.com address. Turns on the live Steam tabs.</div>
                     </div>
-                    <div class="col-6 col-md-3">
-                        <label class="form-label" for="price">Price (USD)</label>
-                        <input class="form-control" type="number" step="0.01" min="0" th:field="*{price}"
-                               th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'">
-                        <div class="invalid-feedback" th:errors="*{price}">Error</div>
-                        <div class="form-text">0 for free to play.</div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label class="form-label" for="stock">Stock</label>
-                        <input class="form-control" type="number" min="0" th:field="*{stock}"
-                               th:classappend="${#fields.hasErrors('stock')} ? 'is-invalid'">
-                        <div class="invalid-feedback" th:errors="*{stock}">Error</div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label class="form-label" for="rating">Rating (0 to 5)</label>
-                        <input class="form-control" type="number" step="0.1" min="0" max="5" th:field="*{rating}"
-                               th:classappend="${#fields.hasErrors('rating')} ? 'is-invalid'">
-                        <div class="invalid-feedback" th:errors="*{rating}">Error</div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label class="form-label" for="releaseDate">Release date</label>
-                        <input class="form-control" type="date" th:field="*{releaseDate}"
-                               th:classappend="${#fields.hasErrors('releaseDate')} ? 'is-invalid'">
-                        <div class="invalid-feedback" th:errors="*{releaseDate}">Error</div>
-                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="panel editor-section">
+                <legend>What shoppers read</legend>
+                <div class="row g-3">
                     <div class="col-12">
                         <label class="form-label" for="description">Description</label>
                         <textarea class="form-control" rows="4" th:field="*{description}"
@@ -104,20 +127,35 @@
                             Only what players see or hear: art, voices, music, writing. AI tools the team used while
                             building the game, like coding assistants, don't belong here.</div>
                     </div>
-                    <div class="col-12">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="staffPick" name="staffPick" value="true"
-                                   th:checked="${form.staffPickChecked}">
-                            <label class="form-check-label" for="staffPick">Staff pick: show it on the home page shelf</label>
-                        </div>
+                </div>
+            </fieldset>
+        </div>
+
+        <!--/* The card as shoppers will see it, updated as you type (app.js). Saving stays one click away. */-->
+        <aside class="editor-side">
+            <p class="editor-side-label">On the shelf it looks like this</p>
+            <article class="game-card preview-card">
+                <div class="cover">
+                    <img th:src="*{imageUrl}" alt="" data-preview-out="image">
+                    <span class="pick-badge" data-preview-out="pick" th:hidden="${!form.staffPickChecked}">Staff pick</span>
+                    <span class="sticker" data-preview-out="price" th:text="${form.price == null} ? '$0.00' : ${@fmt.money(form.price)}">$9.99</span>
+                </div>
+                <div class="body">
+                    <h3 data-preview-out="name" th:text="*{name}">Game</h3>
+                    <div class="meta">
+                        <span data-preview-out="category">Shelf</span>
+                        <span data-preview-out="date" th:text="${form.releaseDate == null} ? '' : ${form.releaseDate.year}">2020</span>
+                    </div>
+                    <div class="foot">
+                        <span class="rating"><span class="star" aria-hidden="true">★</span> <span data-preview-out="rating" th:text="*{rating}">4.5</span></span>
                     </div>
                 </div>
+            </article>
+            <div class="editor-save">
+                <button class="btn btn-buy btn-lg w-100" type="submit">Save game</button>
+                <a class="btn btn-link w-100" th:href="@{/admin/products}">Cancel</a>
             </div>
-        </div>
-        <div class="d-flex gap-2 mt-4">
-            <button class="btn btn-primary" type="submit">Save game</button>
-            <a class="btn btn-outline-primary" th:href="@{/admin/products}">Cancel</a>
-        </div>
+        </aside>
     </form>
 </main>
 </body>
