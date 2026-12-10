@@ -526,9 +526,59 @@ INSERT INTO order_item (id, order_id, product_id, quantity, unit_price, subtotal
     (160, 79, 36, 1, 24.99, 24.99),
     (161, 80, 56, 1, 24.99, 24.99);
 
+-- Add-ons (DLC): expansions, a class, packs, a soundtrack and a free HD texture pack.
+-- Each sits on its base game's shelf and links back to it with base_game_id.
+INSERT INTO product
+    (id, name, image_url, price, description, category_id, release_date, rating, stock, base_game_id, steam_app_id) VALUES
+    (77, 'The Witcher 3: Wild Hunt - Hearts of Stone', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/378649/48e242724931e89a71474b9f5ca080243e3ac772/header.jpg', 9.99,
+        'Geralt takes a contract from a man who cannot die and ends up owing a debt to a very patient stranger. Ten hours of the best writing in the series.',
+        (SELECT category_id FROM product WHERE id = 1), '2015-10-12', 4.8, 14, 1, 378649),
+    (78, 'The Witcher 3: Wild Hunt - Blood and Wine', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/378648/88bcde3e71414240678d5591088a7ebfb5e0aaf2/header.jpg', 19.99,
+        'A whole new region, Toussaint, sunny and full of wine, knights and a monster that is killing them. Thirty hours and a proper farewell for Geralt.',
+        (SELECT category_id FROM product WHERE id = 1), '2016-05-30', 4.9, 12, 1, 378648),
+    (79, 'Cyberpunk 2077: Phantom Liberty', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2138330/bdbeea292270b8cd9dde1f2044a411624db58657/header.jpg', 29.99,
+        'A spy thriller in Dogtown, a walled-off district of Night City. New skill tree, new ending, and Idris Elba.',
+        (SELECT category_id FROM product WHERE id = 2), '2023-09-25', 4.7, 9, 2, 2138330),
+    (80, 'Elden Ring: Shadow of the Erdtree', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2778580/header.jpg', 39.99,
+        'Follow Miquella into the Land of Shadow: a map nearly the size of the base game, new weapon types and some of the hardest bosses FromSoftware has made.',
+        (SELECT category_id FROM product WHERE id = 4), '2024-06-20', 4.6, 7, 4, 2778580),
+    (81, 'Monster Hunter: World - Iceborne', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1118010/header.jpg', 39.99,
+        'Master rank, the Clutch Claw and a frozen new region. Basically a second game of monsters bolted onto the first.',
+        (SELECT category_id FROM product WHERE id = 41), '2020-01-09', 4.7, 6, 41, 1118010),
+    (82, 'Monster Hunter: World - High Resolution Texture Pack', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960781/header.jpg', 0.00,
+        'Free sharper textures for monsters, armour and the world. Needs a graphics card with 8 GB of video memory to be worth it.',
+        (SELECT category_id FROM product WHERE id = 41), '2019-04-03', 4.4, 999, 41, 960781),
+    (83, 'Monster Hunter Rise: Sunbreak', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1880360/header.jpg', 39.99,
+        'Master rank for Rise: a new hub, new monsters and the Switch Skill Swap that makes every weapon play deeper.',
+        (SELECT category_id FROM product WHERE id = 59), '2022-06-29', 4.8, 8, 59, 1880360),
+    (84, 'Remnant II - The Awakened King', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2384073/header.jpg', 9.99,
+        'Return to Losomn for a new story, a new Archetype and a One Shot mode that runs the whole adventure as one sitting.',
+        (SELECT category_id FROM product WHERE id = 55), '2023-11-14', 4.4, 11, 55, 2384073),
+    (85, 'Lost Judgment - The Kaito Files', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2060280/header.jpg', 29.99,
+        'Yagami''s partner Kaito gets his own case: a brawler''s style, an old flame and a missing-person job that goes very wrong.',
+        (SELECT category_id FROM product WHERE id = 64), '2022-09-14', 4.5, 5, 64, 2060280),
+    (86, 'Warhammer 40,000: Darktide - Skitarii Class', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4355570/5bb3da805ebe9216ce63f358ba4abf83c959320a/header.jpg', 11.99,
+        'A new class from the Adeptus Mechanicus: augmented, data-driven and very good at shooting heretics from a distance.',
+        (SELECT category_id FROM product WHERE id = 57), '2026-06-23', 4.3, 13, 57, 4355570),
+    (87, 'Pathfinder: Wrath of the Righteous - Commander Pack', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1694800/header.jpg', 7.99,
+        'Portraits, an extra companion-ready character and gear for your crusade. Nice extras, nothing you need.',
+        (SELECT category_id FROM product WHERE id = 60), '2021-09-02', 4.0, 15, 60, 1694800),
+    (88, 'Divinity: Original Sin 2 - Divine Ascension', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/715950/header.jpg', 14.99,
+        'Cosmetic wings, horns and a digital art book for the Godwoken who want to look the part.',
+        (SELECT category_id FROM product WHERE id = 66), '2017-09-14', 4.1, 10, 66, 715950),
+    (89, 'Deep Rock Galactic - Supporter Upgrade', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/801860/header.jpg', 14.99,
+        'Extra cosmetics and the warm feeling of keeping Ghost Ship Games digging. Rock and Stone.',
+        (SELECT category_id FROM product WHERE id = 49), '2018-02-28', 4.8, 25, 49, 801860),
+    (90, 'Deep Rock Galactic - Rival Tech Pack', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1797340/header.jpg', 7.99,
+        'Paint jobs, armour and pickaxe parts taken from Rival Incorporated, who will not be happy about it.',
+        (SELECT category_id FROM product WHERE id = 49), '2021-11-04', 4.5, 20, 49, 1797340),
+    (91, 'Deep Rock Galactic - Original Soundtrack Vol. I + II', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/802640/header.jpg', 9.99,
+        'The music behind the drop pod: synths, drums and the song that plays when the swarm is coming.',
+        (SELECT category_id FROM product WHERE id = 49), '2018-02-28', 4.9, 30, 49, 802640);
+
 -- Explicit ids were inserted above, so move each identity past them.
 ALTER TABLE account    ALTER COLUMN id RESTART WITH 15;
 ALTER TABLE category   ALTER COLUMN id RESTART WITH 11;
-ALTER TABLE product    ALTER COLUMN id RESTART WITH 77;
+ALTER TABLE product    ALTER COLUMN id RESTART WITH 92;
 ALTER TABLE orders     ALTER COLUMN id RESTART WITH 81;
 ALTER TABLE order_item ALTER COLUMN id RESTART WITH 162;

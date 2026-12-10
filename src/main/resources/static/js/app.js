@@ -87,3 +87,14 @@ document.addEventListener('click', (event) => {
         window.htmx?.onLoad((root) => root.querySelectorAll?.('video[data-hls]').forEach(setUp));
     });
 })();
+
+// Links like "3 add-ons for this game" open a tab further down the page and scroll to it.
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-show-tab]');
+    if (!link) return;
+    const tab = document.querySelector(link.dataset.showTab);
+    if (tab && window.bootstrap) {
+        window.bootstrap.Tab.getOrCreateInstance(tab).show();
+        tab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+});

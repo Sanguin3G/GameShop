@@ -29,10 +29,12 @@ public record ProductForm(
         @NotNull @Min(0) @Max(100_000) Integer stock,
         @NotBlank @Size(max = 4000) String description,
         Boolean staffPick, // an unticked checkbox sends nothing, so this can be null
-        @Positive Integer steamAppId) {
+        @Positive Integer steamAppId,
+        Long baseGameId, // set for add-ons: the game they extend
+        @Size(max = 1000) String aiContent) { // the developer's AI-generated content disclosure
 
     public static ProductForm empty() {
-        return new ProductForm("", "", null, null, null, null, 0, "", false, null);
+        return new ProductForm("", "", null, null, null, null, 0, "", false, null, null, null);
     }
 
     public boolean isStaffPickChecked() {
@@ -41,6 +43,7 @@ public record ProductForm(
 
     public static ProductForm from(Product p) {
         return new ProductForm(p.getName(), p.getImageUrl(), p.getPrice(), p.getCategory().getId(),
-                p.getReleaseDate(), p.getRating(), p.getStock(), p.getDescription(), p.isStaffPick(), p.getSteamAppId());
+                p.getReleaseDate(), p.getRating(), p.getStock(), p.getDescription(), p.isStaffPick(), p.getSteamAppId(),
+                p.isAddOn() ? p.getBaseGame().getId() : null, p.getAiContent());
     }
 }

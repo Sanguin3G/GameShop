@@ -42,6 +42,15 @@
                         </select>
                         <div class="invalid-feedback" th:errors="*{categoryId}">Error</div>
                     </div>
+                    <div class="col-12">
+                        <label class="form-label" for="baseGameId">Add-on for</label>
+                        <select class="form-select" th:field="*{baseGameId}" th:classappend="${#fields.hasErrors('baseGameId')} ? 'is-invalid'">
+                            <option value="">Nothing, it's a game</option>
+                            <option th:each="g : ${games}" th:unless="${g.id == productId}" th:value="${g.id}" th:text="${g.name}">Game</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{baseGameId}">Error</div>
+                        <div class="form-text">For DLC, expansions, packs and soundtracks. Add-ons are listed on their game's page, not in the catalog.</div>
+                    </div>
                     <div class="col-md-8">
                         <label class="form-label" for="imageUrl">Cover image URL</label>
                         <input class="form-control" th:field="*{imageUrl}" th:classappend="${#fields.hasErrors('imageUrl')} ? 'is-invalid'">
@@ -84,6 +93,16 @@
                         <textarea class="form-control" rows="4" th:field="*{description}"
                                   th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"></textarea>
                         <div class="invalid-feedback" th:errors="*{description}">Error</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="aiContent">AI-generated content</label>
+                        <textarea class="form-control" rows="2" th:field="*{aiContent}"
+                                  th:classappend="${#fields.hasErrors('aiContent')} ? 'is-invalid'"
+                                  placeholder="Leave empty if the developer discloses none"></textarea>
+                        <div class="invalid-feedback" th:errors="*{aiContent}">Error</div>
+                        <div class="form-text">Copy the developer's disclosure from the Steam page ("AI Generated Content Disclosure").
+                            Only what players see or hear: art, voices, music, writing. AI tools the team used while
+                            building the game, like coding assistants, don't belong here.</div>
                     </div>
                     <div class="col-12">
                         <div class="form-check">

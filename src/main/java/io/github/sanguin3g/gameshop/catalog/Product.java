@@ -50,6 +50,15 @@ public class Product {
     @Column(name = "steam_app_id", unique = true)
     private Integer steamAppId;
 
+    /** Set for add-ons (DLC, expansions, packs): the game they extend. Null for games. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "base_game_id")
+    private Product baseGame;
+
+    /** The developer's disclosure of AI-generated content players see or hear. Null when there is none. */
+    @Column(name = "ai_content", columnDefinition = "text")
+    private String aiContent;
+
     protected Product() {
         // for JPA
     }
@@ -74,6 +83,34 @@ public class Product {
         this.stock = stock;
         this.staffPick = staffPick;
         this.steamAppId = steamAppId;
+    }
+
+    /** Makes this an add-on for the given game, or a standalone game again when it's null. */
+    public void setBaseGame(Product game) {
+        if (game != null && (game.isAddOn() || game == this || game.getId() != null && game.getId().equals(id))) {
+            throw new IllegalArgumentException("An add-on has to belong to a game, not to itself or another add-on.");
+        }
+        this.baseGame = game;
+    }
+
+    public Product getBaseGame() {
+        return baseGame;
+    }
+
+    /**
+     * Records what in the game was made by generative AI, in the developer's words. Blank means
+     * nothing is disclosed. AI used only in development (writing code, for example) isn't listed.
+     */
+    public void discloseAiContent(String disclosure) {
+        this.aiContent = disclosure == null || disclosure.isBlank() ? null : disclosure.strip();
+    }
+
+    public String getAiContent() {
+        return aiContent;
+    }
+
+    public boolean isAddOn() {
+        return baseGame != null;
     }
 
     public void changeStock(int newStock) {

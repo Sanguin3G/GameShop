@@ -14,25 +14,35 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     /**
      * One query for the catalog page: optional category, optional name search, any sort, one page.
-     * The entity graph loads each product's category in the same query (no N+1 when the page
-     * shows category names).
+     * The entity graph loads each product's category (and base game) in the same query, so a page
+     * that shows them doesn't run one more query per product (N+1). The shop's catalog leaves
+     * add-ons out (they live on their game's page); the admin list includes them.
      */
-    @EntityGraph(attributePaths = "category")
+    @EntityGraph(attributePaths = {"category", "baseGame"})
     @Query("""
             select p from Product p
             where (:categoryId is null or p.category.id = :categoryId)
               and lower(p.name) like lower(concat('%', :search, '%'))
+              and (:withAddOns = true or p.baseGame is null)
             """)
     Page<Product> browse(@Param("categoryId") Long categoryId,
                          @Param("search") String search,
+                         @Param("withAddOns") boolean withAddOns,
                          Pageable pageable);
 
-    /** findById plus the category, because pages show the category name and lazy loading is off in views. */
-    @EntityGraph(attributePaths = "category")
+    /** findById plus category and base game, because pages show them and lazy loading is off in views. */
+    @EntityGraph(attributePaths = {"category", "baseGame"})
     Optional<Product> findWithCategoryById(Long id);
 
     @EntityGraph(attributePaths = "category")
-    List<Product> findTop4ByCategoryIdAndIdNotOrderByRatingDescNameAsc(Long categoryId, Long excludedId);
+    List<Product> findTop4ByCategoryIdAndIdNotAndBaseGameIsNullOrderByRatingDescNameAsc(Long categoryId, Long excludedId);
+
+    /** A game's add-ons, the big ones (expansions) first. */
+    @EntityGraph(attributePaths = "category")
+    List<Product> findByBaseGameIdOrderByPriceDescNameAsc(Long baseGameId);
+
+    /** Games only, for the "Add-on for" choice in the admin form. */
+    List<Product> findByBaseGameIsNullOrderByNameAsc();
 
     @EntityGraph(attributePaths = "category")
     List<Product> findByStockLessThanEqualOrderByStockAscNameAsc(int stock);

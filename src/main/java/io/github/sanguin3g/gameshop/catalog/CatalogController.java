@@ -56,7 +56,15 @@ public class CatalogController {
     public String detail(@PathVariable Long id, Model model) {
         Product product = catalog.product(id);
         model.addAttribute("product", product);
-        model.addAttribute("related", catalog.related(product));
+        if (product.isAddOn()) {
+            // An add-on's page suggests the game's other add-ons, not other games.
+            model.addAttribute("addOns", List.of());
+            model.addAttribute("related", catalog.addOns(product.getBaseGame()).stream()
+                    .filter(other -> !other.getId().equals(id)).toList());
+        } else {
+            model.addAttribute("addOns", catalog.addOns(product));
+            model.addAttribute("related", catalog.related(product));
+        }
         model.addAttribute("inCart", cart.quantityOf(id));
         model.addAttribute("maxQuantity", Math.min(product.getStock(), CartService.MAX_PER_PRODUCT));
         return "catalog/detail";

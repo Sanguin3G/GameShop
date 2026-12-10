@@ -33,7 +33,7 @@ public class CatalogService {
     public Page<Product> browse(Long categoryId, String search, SortOption sort, int page) {
         String term = search == null ? "" : search.strip();
         PageRequest request = PageRequest.of(Math.max(page, 0), PAGE_SIZE, sort.getSort());
-        return products.browse(categoryId, term, request);
+        return products.browse(categoryId, term, false, request);
     }
 
     public Product product(Long id) {
@@ -42,7 +42,7 @@ public class CatalogService {
 
     /** All games for the admin table, by name, 20 per page. */
     public Page<Product> adminPage(int page) {
-        return products.browse(null, "", PageRequest.of(Math.max(page, 0), ADMIN_PAGE_SIZE, SortOption.NAME.getSort()));
+        return products.browse(null, "", true, PageRequest.of(Math.max(page, 0), ADMIN_PAGE_SIZE, SortOption.NAME.getSort()));
     }
 
     public Category category(Long id) {
@@ -51,8 +51,16 @@ public class CatalogService {
     }
 
     public List<Product> related(Product product) {
-        return products.findTop4ByCategoryIdAndIdNotOrderByRatingDescNameAsc(
+        return products.findTop4ByCategoryIdAndIdNotAndBaseGameIsNullOrderByRatingDescNameAsc(
                 product.getCategory().getId(), product.getId());
+    }
+
+    public List<Product> addOns(Product game) {
+        return products.findByBaseGameIdOrderByPriceDescNameAsc(game.getId());
+    }
+
+    public List<Product> games() {
+        return products.findByBaseGameIsNullOrderByNameAsc();
     }
 
     public List<Product> lowStock() {
@@ -76,6 +84,8 @@ public class CatalogService {
         Product product = new Product(form.name(), form.imageUrl(), form.price(), form.description(),
                 category(form.categoryId()), form.releaseDate(), form.rating(), form.stock(),
                 form.isStaffPickChecked(), form.steamAppId());
+        product.setBaseGame(form.baseGameId() == null ? null : product(form.baseGameId()));
+        product.discloseAiContent(form.aiContent());
         return products.save(product);
     }
 
@@ -83,9 +93,16 @@ public class CatalogService {
     public void update(Long id, ProductForm form) {
         // No save() call needed: the product is managed inside this transaction, so Hibernate
         // writes the changes when the transaction commits ("dirty checking").
-        product(id).update(form.name(), form.imageUrl(), form.price(), form.description(),
+        Product product = product(id);
+        product.update(form.name(), form.imageUrl(), form.price(), form.description(),
                 category(form.categoryId()), form.releaseDate(), form.rating(), form.stock(),
                 form.isStaffPickChecked(), form.steamAppId());
+        Product game = form.baseGameId() == null ? null : product(form.baseGameId());
+        if (game != null && !addOns(product).isEmpty()) {
+            throw new IllegalArgumentException("This game has add-ons of its own, so it can't be an add-on.");
+        }
+        product.setBaseGame(game);
+        product.discloseAiContent(form.aiContent());
     }
 
     @Transactional

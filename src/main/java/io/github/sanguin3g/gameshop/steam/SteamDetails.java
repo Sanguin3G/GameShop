@@ -1,5 +1,6 @@
 package io.github.sanguin3g.gameshop.steam;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -15,8 +16,11 @@ public record SteamDetails(
         // who and where
         List<String> developers, List<String> publishers, List<String> platforms, String website,
         // what's in it
-        List<String> features, String controllerSupport, Integer achievements, int dlcCount,
-        String ageRating, String contentNotes, List<Language> languages,
+        List<String> features, String controllerSupport, Integer achievements, int dlcCount, DlcTotal dlcTotal,
+        String ageRating, String contentNotes,
+        // what else you need: an outside account, a launcher, DRM
+        String accountNotice, String launcher, String drmNotice,
+        List<Language> languages,
         // media and text
         Trailer trailer, List<Screenshot> screenshots, String aboutHtml,
         String minimumHtml, String recommendedHtml,
@@ -29,10 +33,24 @@ public record SteamDetails(
 
     public record Language(String name, boolean fullAudio) { }
 
+    /**
+     * What every paid add-on on Steam costs together, at full price and today (the SteamDB
+     * browser extension shows the same sum on store pages). Null when Steam doesn't say.
+     */
+    public record DlcTotal(int priced, BigDecimal regular, BigDecimal today) {
+        public boolean onSale() {
+            return today.compareTo(regular) < 0;
+        }
+    }
+
     public record News(String title, String url, LocalDate date, String snippet) { }
 
     public String storeUrl() {
         return "https://store.steampowered.com/app/" + appId + "/";
+    }
+
+    public boolean hasCatches() {
+        return accountNotice != null || drmNotice != null;
     }
 
     public boolean hasRequirements() {

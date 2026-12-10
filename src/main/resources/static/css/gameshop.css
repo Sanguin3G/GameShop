@@ -653,3 +653,53 @@ a { text-underline-offset: .2em; }
 
 /* Bootstrap colours <code> pink; use the shop palette. */
 code { color: var(--gs-primary); }
+
+/* ---------- game page: live strip, tabs, add-ons ---------- */
+.addon-of { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: .35rem; font-weight: 700; text-decoration: none; }
+.steam-strip { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: -.25rem 0 1rem; color: var(--gs-muted); font-size: .93rem; }
+.steam-strip:empty { display: none; }
+.strip-item { display: inline-flex; align-items: center; gap: .35rem; }
+.strip-item strong { color: var(--gs-ink); font-variant-numeric: tabular-nums; }
+
+.game-tabs { padding-top: 1rem; padding-bottom: 1rem; scroll-margin-top: 72px; }
+.game-tabs .nav-tabs { --bs-nav-tabs-border-color: var(--gs-line); --bs-nav-tabs-link-active-bg: var(--gs-surface);
+    --bs-nav-tabs-link-active-border-color: var(--gs-line) var(--gs-line) var(--gs-surface);
+    --bs-nav-link-color: var(--gs-muted); --bs-nav-link-hover-color: var(--gs-ink); gap: .25rem; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.game-tabs .nav-link { font-weight: 700; white-space: nowrap; }
+.game-tabs .nav-link.active { color: var(--gs-ink); box-shadow: inset 0 3px 0 var(--gs-primary); }
+.tab-count { display: inline-block; min-width: 1.4rem; padding: 0 .35rem; margin-left: .2rem; border-radius: 999px;
+    font-size: .78rem; background: var(--gs-primary-soft); color: var(--gs-ink); }
+.game-tabs .tab-content { background: var(--gs-surface); border: 1px solid var(--gs-line); border-top: 0;
+    border-radius: 0 0 14px 14px; padding: clamp(1rem, 2.5vw, 1.75rem); }
+
+.shot-grid.beside-trailer { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 991px) { .shot-grid.beside-trailer { grid-template-columns: repeat(3, 1fr); } }
+
+.addon-list { list-style: none; padding: 0; margin: 0; }
+.addon-list li { display: grid; grid-template-columns: 184px 1fr auto; gap: 1rem; align-items: center; padding: .85rem 0; }
+.addon-list li + li { border-top: 1px solid var(--gs-line); }
+.addon-cover img { width: 184px; height: auto; border-radius: 8px; display: block; }
+.addon-buy { display: flex; align-items: center; gap: .75rem; }
+.addon-price { font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+    .addon-list li { grid-template-columns: 110px 1fr; align-items: start; }
+    .addon-cover img { width: 110px; }
+    .addon-buy { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+details.fold { border-top: 1px solid var(--gs-line); padding: .6rem 0; }
+details.fold summary { cursor: pointer; font-weight: 700; }
+.lang-list { list-style: none; padding: 0; margin: .6rem 0 0; columns: 2; font-size: .9rem; }
+.lang-list li { break-inside: avoid; padding: .1rem 0; }
+
+/* "Before you buy": AI content, outside accounts, launchers, DRM */
+.catches { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .4rem; }
+.catches:not(:has(li)) { display: none; }
+.catch { border-left: 3px solid var(--gs-sticker); background: var(--gs-surface-2); border-radius: 0 8px 8px 0;
+    padding: .45rem .75rem; font-size: .9rem; color: var(--gs-muted); }
+.catch strong { color: var(--gs-ink); margin-right: .25rem; }
+
+/* Keep the price sticker inside the screen on phones */
+@media (max-width: 575px) {
+    .detail-cover .sticker { right: -4px; bottom: -14px; }
+}

@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.core.ParameterizedTypeReference;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.HtmlUtils;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Reads game details from Steam's public store and stats endpoints (no API key needed).
@@ -38,6 +40,7 @@ public class SteamStore {
     private static final DateTimeFormatter STEAM_DATE = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
     private static final Duration DETAILS_TTL = Duration.ofMinutes(30);
     private static final Duration PLAYERS_TTL = Duration.ofMinutes(5);
+    private static final int MAX_DLC_PRICED = 250; // keeps the request URL a sensible length
     /** Steam lists 20+ "categories" per game; these are the ones a buyer cares about. */
     private static final Set<String> FEATURES = Set.of("Single-player", "Online Co-op", "Co-op", "Multi-player",
             "Online PvP", "PvP", "Shared/Split Screen", "Cross-Platform Multiplayer", "Full controller support",
@@ -49,6 +52,7 @@ public class SteamStore {
     private final Map<Integer, Cached<Data>> details = new ConcurrentHashMap<>();
     private final Map<Integer, Cached<Integer>> players = new ConcurrentHashMap<>();
     private final Map<Integer, Cached<List<SteamDetails.News>>> news = new ConcurrentHashMap<>();
+    private final Map<Integer, Cached<SteamDetails.DlcTotal>> dlcTotals = new ConcurrentHashMap<>();
 
     public SteamStore(Clock clock) {
         this.clock = clock;
@@ -109,9 +113,10 @@ public class SteamStore {
                 orEmpty(d.developers()), orEmpty(d.publishers()), platforms, blankToNull(d.website()),
                 features, controllerSupport(d.controllerSupport()),
                 d.achievements() == null ? null : d.achievements().total(),
-                d.dlc() == null ? 0 : d.dlc().size(),
+                d.dlc() == null ? 0 : d.dlc().size(), dlcTotal(appId, d.dlc()),
                 ageRating(d.ratings()),
                 d.contentDescriptors() == null ? null : blankToNull(d.contentDescriptors().notes()),
+                blankToNull(d.accountNotice()), launcher(d.accountNotice()), blankToNull(d.drmNotice()),
                 languages(d.supportedLanguages()),
                 trailer, shots, SteamHtml.clean(d.aboutTheGame()),
                 SteamHtml.clean(requirement(d.pcRequirements(), "minimum")),
@@ -137,6 +142,42 @@ public class SteamStore {
                         .toList();
             } catch (RestClientException e) {
                 return List.of();
+            }
+        });
+    }
+
+    /**
+     * Adds up the prices of a game's add-ons with one request: Steam's appdetails takes many ids
+     * at once when it is only asked for prices. Free add-ons come back without a price and are skipped.
+     */
+    private SteamDetails.DlcTotal dlcTotal(int appId, List<Long> dlc) {
+        if (dlc == null || dlc.isEmpty()) {
+            return null;
+        }
+        return cached(dlcTotals, appId, DETAILS_TTL, () -> {
+            String ids = dlc.stream().limit(MAX_DLC_PRICED).map(String::valueOf).collect(Collectors.joining(","));
+            try {
+                Map<String, JsonNode> body = store.get()
+                        .uri("/appdetails?appids={ids}&cc=us&filters=price_overview", ids)
+                        .retrieve()
+                        .body(new ParameterizedTypeReference<>() { });
+                if (body == null) {
+                    return null;
+                }
+                long regular = 0, today = 0;
+                int priced = 0;
+                for (JsonNode entry : body.values()) {
+                    JsonNode price = entry.path("data").path("price_overview");
+                    if (price.isObject()) {
+                        regular += price.path("initial").asLong(0);
+                        today += price.path("final").asLong(0);
+                        priced++;
+                    }
+                }
+                return priced == 0 ? null : new SteamDetails.DlcTotal(priced,
+                        BigDecimal.valueOf(regular, 2), BigDecimal.valueOf(today, 2));
+            } catch (RestClientException e) {
+                return null; // nice to have, not worth failing the page for
             }
         });
     }
@@ -192,8 +233,11 @@ public class SteamStore {
                 : BigDecimal.valueOf(d.price().initial(), 2); // the regular price, not a sale price
         String image = d.headerImage() == null ? "" : d.headerImage().replaceFirst("\\?.*$", "");
         List<String> genres = d.genres() == null ? List.of() : d.genres().stream().map(Genre::description).toList();
+        // Steam sends the base game's id as a string ("fullgame": {"appid": "292030", ...}).
+        boolean addOn = "dlc".equals(d.type()) && d.fullgame() != null && d.fullgame().appid() != null;
         return new SteamGame(appId, d.name(), image, price, releaseDate(d.releaseDate()),
-                HtmlUtils.htmlUnescape(d.shortDescription() == null ? "" : d.shortDescription()), genres);
+                HtmlUtils.htmlUnescape(d.shortDescription() == null ? "" : d.shortDescription()), genres,
+                addOn ? Integer.valueOf(d.fullgame().appid()) : null, addOn ? d.fullgame().name() : null);
     }
 
     private static LocalDate releaseDate(Release release) {
@@ -245,6 +289,30 @@ public class SteamStore {
         return null;
     }
 
+    /**
+     * Steam lists the outside account a game needs, but not the launcher. These publishers' accounts
+     * always come with their own launcher, so we can name it; others (Embark ID, Warframe Account)
+     * are just a login inside the game.
+     */
+    private static final Map<String, String> LAUNCHERS = Map.of(
+            "ubisoft", "Ubisoft Connect",
+            "ea account", "the EA app",
+            "rockstar", "the Rockstar Games Launcher",
+            "battle.net", "Battle.net",
+            "epic", "the Epic Games launcher",
+            "2k account", "the 2K launcher");
+
+    static String launcher(String accountNotice) {
+        if (accountNotice == null) {
+            return null;
+        }
+        String notice = accountNotice.toLowerCase(Locale.ROOT);
+        return LAUNCHERS.entrySet().stream()
+                .filter(entry -> notice.contains(entry.getKey()))
+                .map(Map.Entry::getValue)
+                .findFirst().orElse(null);
+    }
+
     private static String controllerSupport(String value) {
         return value == null ? null : switch (value) {
             case "full" -> "Full controller support";
@@ -267,6 +335,8 @@ public class SteamStore {
     record Envelope(boolean success, Data data) { }
 
     record Data(String name,
+                String type, // "game" or "dlc"
+                FullGame fullgame, // for DLC: the base game
                 @JsonProperty("is_free") boolean free,
                 @JsonProperty("short_description") String shortDescription,
                 @JsonProperty("header_image") String headerImage,
@@ -289,7 +359,11 @@ public class SteamStore {
                 List<Long> dlc,
                 Object ratings,
                 List<Movie> movies,
-                String website) { }
+                String website,
+                @JsonProperty("ext_user_account_notice") String accountNotice, // e.g. "EA Account (Supports Linking to Steam Account)"
+                @JsonProperty("drm_notice") String drmNotice) { } // e.g. "Denuvo Anti-tamper"
+
+    record FullGame(String appid, String name) { }
 
     record Release(@JsonProperty("coming_soon") boolean comingSoon, String date) { }
 

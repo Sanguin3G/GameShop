@@ -114,8 +114,17 @@ public class AdminController {
                 return "redirect:/admin/products/" + existing.get().getId() + "/edit";
             }
             SteamGame game = steam.fetch(appId);
-            var form = new ProductForm(game.name(), game.imageUrl(), game.price(), guessCategory(game),
-                    game.releaseDate(), null, 0, game.description(), false, appId);
+            Long categoryId = guessCategory(game);
+            Long baseGameId = null;
+            if (game.isAddOn()) {
+                // An add-on needs its game in the shop first; it goes on the same shelf.
+                Product base = catalog.findBySteamAppId(game.baseAppId()).orElseThrow(() -> new SteamException(
+                        game.name() + " is an add-on for " + game.baseName() + ". Add " + game.baseName() + " first."));
+                baseGameId = base.getId();
+                categoryId = base.getCategory().getId();
+            }
+            var form = new ProductForm(game.name(), game.imageUrl(), game.price(), categoryId,
+                    game.releaseDate(), null, 0, game.description(), false, appId, baseGameId, null);
             model.addAttribute("fromSteam", game);
             return showForm(model, form, null);
         } catch (SteamException e) {
@@ -138,7 +147,8 @@ public class AdminController {
             var current = ProductForm.from(product);
             var form = new ProductForm(game.name(), game.imageUrl(), current.price(), current.categoryId(),
                     game.releaseDate() != null ? game.releaseDate() : current.releaseDate(), current.rating(),
-                    current.stock(), game.description(), current.staffPick(), current.steamAppId());
+                    current.stock(), game.description(), current.staffPick(), current.steamAppId(),
+                    current.baseGameId(), current.aiContent());
             model.addAttribute("fromSteam", game);
             return showForm(model, form, id);
         } catch (SteamException e) {
@@ -167,7 +177,13 @@ public class AdminController {
         if (errors.hasErrors()) {
             return showForm(model, form, null);
         }
-        Product product = catalog.create(form);
+        Product product;
+        try {
+            product = catalog.create(form);
+        } catch (IllegalArgumentException e) {
+            errors.rejectValue("baseGameId", "invalid", e.getMessage());
+            return showForm(model, form, null);
+        }
         flash.addFlashAttribute("success", product.getName() + " was added.");
         return "redirect:/admin/products";
     }
@@ -183,7 +199,12 @@ public class AdminController {
         if (errors.hasErrors()) {
             return showForm(model, form, id);
         }
-        catalog.update(id, form);
+        try {
+            catalog.update(id, form);
+        } catch (IllegalArgumentException e) {
+            errors.rejectValue("baseGameId", "invalid", e.getMessage());
+            return showForm(model, form, id);
+        }
         flash.addFlashAttribute("success", form.name() + " was saved.");
         return "redirect:/admin/products";
     }
@@ -225,6 +246,7 @@ public class AdminController {
         }
         model.addAttribute("productId", productId);
         model.addAttribute("categories", catalog.categories());
+        model.addAttribute("games", catalog.games());
         return "admin/product-form";
     }
 

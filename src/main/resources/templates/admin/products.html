@@ -23,7 +23,8 @@
                     <div class="d-flex align-items-center gap-3">
                         <img th:src="${p.imageUrl}" width="96" height="45" th:alt="${p.name}">
                         <span><a th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a>
-                            <span class="badge text-bg-primary ms-1" th:if="${p.staffPick}">Staff pick</span></span>
+                            <span class="badge text-bg-primary ms-1" th:if="${p.staffPick}">Staff pick</span>
+                            <span class="d-block small text-secondary" th:if="${p.addOn}" th:text="|Add-on for ${p.baseGame.name}|">Add-on</span></span>
                     </div>
                 </td>
                 <td th:text="${p.category.name}">Category</td>
