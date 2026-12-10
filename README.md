@@ -104,6 +104,41 @@ A few choices worth knowing about:
 - **Steam is optional.** Calls have short timeouts and are cached (details for 30 minutes, player counts for 5). The Steam tabs load after the page, so a slow Steam never holds up the price and the Add to cart button.
 - **The cart lives in the session**, so guests can shop. It becomes the order at checkout, after sign-in.
 
+### Checkout, step by step
+
+Checkout is the one place where money and stock change together, so it's all one transaction. Either everything happens or nothing does.
+
+```mermaid
+sequenceDiagram
+    actor Shopper
+    participant Security as Spring Security
+    participant Orders as OrderController
+    participant Checkout as CheckoutService
+    participant DB as PostgreSQL
+
+    Shopper->>Security: GET /checkout
+    alt not signed in
+        Security-->>Shopper: sign in, then back to /checkout
+    end
+    Security->>Orders: GET /checkout, signed in
+    Orders-->>Shopper: review page with the receipt
+    Shopper->>Orders: POST /checkout (with CSRF token)
+    Orders->>Checkout: checkout(username, cart)
+    Checkout->>DB: begin transaction
+    loop each game, in product-id order
+        Checkout->>DB: UPDATE product SET stock = stock - n<br/>WHERE id = ? AND stock >= n
+        alt no row updated
+            Checkout->>DB: roll back everything
+            Checkout-->>Shopper: back to the cart: "Not enough stock"
+        end
+    end
+    Checkout->>DB: insert the order and its lines, commit
+    Orders->>Orders: empty the session cart
+    Orders-->>Shopper: redirect to /orders/{id}
+```
+
+Taking games in product-id order means two checkouts that share games lock the rows in the same order, so they can't deadlock each other. The cart is only emptied after the commit, so a failed checkout leaves it as it was.
+
 ## Tests
 
 ```sh
@@ -111,6 +146,18 @@ A few choices worth knowing about:
 ```
 
 Unit tests cover checkout and stock rules, the Discover scoring, search ranking and parsing Steam data. `GameShopApplicationTests` starts the whole app, so it needs the database from `docker compose up -d`.
+
+## What I'd do before running it for real
+
+This is a practice project and stops short of a real store on purpose. Before real customers, I'd:
+
+- take real payments through a provider such as Stripe, with orders that go from pending to paid when its webhook confirms
+- keep secrets (database password, `REMEMBER_ME_KEY`) out of the repo and drop the seeded accounts
+- move sessions to a shared store (Spring Session with Redis), so more than one instance can run and a restart doesn't empty carts
+- stop editing the existing migrations and only add new ones
+- add Spring Boot Actuator for health checks and metrics, and limit login attempts
+- send order confirmation and password-reset emails
+- host cover images myself instead of linking to Steam's CDN
 
 ## History
 
@@ -125,7 +172,27 @@ The JSP version is kept under the [`v1-jsp`](../../tree/v1-jsp) tag if you want 
 
 <img src="docs/legacy/screenshots/gameshop-home.png" alt="The JSP version's home page" width="600">
 
+### What changed from the JSP version
+
+| JSP version (`v1-jsp`) | Version 2 |
+| --- | --- |
+| 18 servlets, one per action (`AddServlet`, `DeleteServlet`, `PurchaseServlet`...) | one controller per feature (`CatalogController`, `CartController`, `AdminController`...) |
+| `DAO.java`, one class holding every SQL query | a Spring Data repository per entity, plus `JdbcClient` for Discover's report queries |
+| `DBContext` opening JDBC connections, schema from a script run by hand | Spring Boot's connection pool, Flyway migrations |
+| the session check copied into each servlet | `SecurityConfig`, one place that says who can open what |
+| passwords stored as typed | BCrypt hashes |
+| prices as `double` | `BigDecimal` |
+| checkout on a GET request, stock never reduced | POST with a CSRF token, stock taken in the same transaction as the order |
+| JSP and JSTL with `header.jsp` / `footer.jsp` includes | Thymeleaf layouts and HTMX |
+| `ChartServlet` with Google Charts | a dashboard with plain CSS bars |
+| a WAR deployed to Tomcat | `./mvnw spring-boot:run`, Tomcat embedded |
+| no tests | JUnit and Mockito tests |
+
 The shop's own Our story page (`/about`) tells it in more detail, with a side-by-side of what changed between the versions.
+
+## How this was built
+
+Most of version 2 was written with Claude Code, with me deciding what to build and reviewing each step. [`docs/ai-review-notes.md`](docs/ai-review-notes.md) lists what I changed or pushed back on, and the bugs that testing caught in generated code. [`CLAUDE.md`](CLAUDE.md) holds the conventions any contributor, human or not, should follow.
 
 ## Credits
 

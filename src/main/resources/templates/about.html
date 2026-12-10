@@ -59,11 +59,10 @@
                         <tr><th scope="row">Passwords</th><td>Stored as typed</td><td>BCrypt hashes</td></tr>
                         <tr><th scope="row">Who can open what</th><td>Checked in each servlet</td><td>One Spring Security config</td></tr>
                         <tr><th scope="row">Prices</th><td>Floating-point numbers</td><td>Exact decimals (BigDecimal)</td></tr>
-                        <tr><th scope="row">Stock</th><td>Not tracked</td><td>Checked and taken in one transaction</td></tr>
+                        <tr><th scope="row">Stock</th><td>Stored, but a purchase never reduced it</td><td>Checked and taken in one transaction</td></tr>
                         <tr><th scope="row">Database changes</th><td>An SQL script run by hand</td><td>Versioned Flyway migrations</td></tr>
                         <tr><th scope="row">Pages</th><td>Full reload for every click</td><td>HTMX updates only what changed</td></tr>
                         <tr><th scope="row">Orders</th><td>Saved, never shown</td><td>Order history for every customer</td></tr>
-                        <tr><th scope="row">Shopping as a guest</th><td>Sign in before adding to cart</td><td>Sign in only at checkout</td></tr>
                         <tr><th scope="row">Tests</th><td>None</td><td>JUnit and Mockito, plus a test that boots the whole app</td></tr>
                         </tbody>
                     </table>
