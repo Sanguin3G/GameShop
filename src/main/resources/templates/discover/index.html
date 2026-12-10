@@ -32,7 +32,7 @@
                                 <h2><a th:href="@{/games/{id}(id=${g.id})}" th:text="${g.name}">Game</a></h2>
                                 <div class="detail-facts">
                                     <span th:text="${g.category.name}">Category</span>
-                                    <span th:text="${g.releaseDate.year}">2020</span>
+                                    <span th:text="${g.releaseDate == null} ? 'TBA' : ${g.releaseDate.year}">2020</span>
                                     <span class="rating"><span class="star" aria-hidden="true">★</span> <span th:text="${g.rating}">4.5</span></span>
                                 </div>
                                 <p class="sleeve-blurb" th:text="${g.description}">Description</p>

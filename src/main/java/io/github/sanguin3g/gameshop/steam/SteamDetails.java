@@ -11,18 +11,18 @@ import java.util.List;
 public record SteamDetails(
         int appId,
         // live numbers
-        Integer playersNow, Long reviews, Integer metacritic, String metacriticUrl,
+        Integer playersNow, Long reviews, Reviews reviewScore, Integer metacritic, String metacriticUrl,
         String steamPrice, int steamDiscount,
         // who and where
         List<String> developers, List<String> publishers, List<String> platforms, String website,
         // what's in it
-        List<String> features, String controllerSupport, Integer achievements, int dlcCount, DlcTotal dlcTotal,
+        List<String> features, List<String> tags, String controllerSupport, Integer achievements, int dlcCount, DlcTotal dlcTotal,
         String ageRating, String contentNotes,
         // what else you need: an outside account, a launcher, DRM
         String accountNotice, String launcher, String drmNotice,
         List<Language> languages,
         // media and text
-        Trailer trailer, List<Screenshot> screenshots, String aboutHtml,
+        List<Trailer> trailers, List<Screenshot> screenshots, String aboutHtml,
         String minimumHtml, String recommendedHtml,
         List<News> news) {
 
@@ -43,7 +43,23 @@ public record SteamDetails(
         }
     }
 
-    public record News(String title, String url, LocalDate date, String snippet) { }
+    /** image is the post's cover from Steam, or null. */
+    public record News(String title, String url, LocalDate date, String snippet, String image) { }
+
+    /**
+     * Steam's review summary: score runs from 1 (Overwhelmingly Negative) to 9 (Overwhelmingly
+     * Positive), label is its name, percent the share of positive reviews.
+     */
+    public record Reviews(String label, int score, int percent, long count) {
+        public String tone() {
+            return score >= 6 ? "positive" : score == 5 ? "mixed" : "negative";
+        }
+    }
+
+    /** Trailers first, then screenshots: everything the gallery can show. */
+    public int mediaCount() {
+        return trailers.size() + screenshots.size();
+    }
 
     public String storeUrl() {
         return "https://store.steampowered.com/app/" + appId + "/";

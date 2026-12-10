@@ -55,9 +55,18 @@ document.addEventListener('click', (event) => {
     button.textContent = open ? 'Show less' : 'Read the full description';
 });
 
-// Steam trailers are HLS streams. Safari plays them natively; other browsers get hls.js,
-// loaded only when a page has a trailer, and the video only downloads once someone presses play.
+// Game page gallery: trailers and screenshots in one slideshow. The film strip below holds every
+// frame and scrolls on its own, so 5 or 50 pictures look the same. Arrows, the arrow keys and a
+// swipe move between slides; nothing opens a new tab.
+//
+// Steam trailers are HLS streams with 1080p, 720p, 480p and 360p versions. They play through
+// hls.js (loaded only when a page has a trailer) so there is a quality picker; browsers play HLS
+// natively these days but give no way to choose. Where hls.js can't run (iPhone), the browser
+// plays it itself. A video only downloads once someone presses play, starts at a high quality
+// instead of hls.js's cautious 360p, and the picker remembers the last choice.
 (() => {
+    const QUALITY_KEY = 'gs-video-quality';
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let hlsLoading;
     const loadHls = () => hlsLoading ??= new Promise((resolve, reject) => {
         const script = document.createElement('script');
@@ -67,24 +76,125 @@ document.addEventListener('click', (event) => {
         document.head.append(script);
     });
 
-    const setUp = (video) => {
-        const source = video.dataset.hls;
-        if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = source;
-            return;
-        }
-        loadHls().then((Hls) => {
-            if (!Hls.isSupported()) return;
-            const hls = new Hls({ autoStartLoad: false });
-            hls.loadSource(source);
+    const setUpVideo = (video, onLevels) => {
+        const playNatively = () => {
+            if (video.canPlayType('application/vnd.apple.mpegurl')) video.src = video.dataset.hls;
+            else throw new Error('no HLS');
+        };
+        loadHls().catch(() => null).then((Hls) => {
+            if (!Hls?.isSupported()) return playNatively();
+            const hls = new Hls({ autoStartLoad: false, capLevelToPlayerSize: false, abrEwmaDefaultEstimate: 6_000_000 });
+            video.hls = hls;
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                const saved = Number(localStorage.getItem(QUALITY_KEY) ?? -1);
+                const level = hls.levels.findIndex((l) => l.height === saved);
+                if (level >= 0) hls.startLevel = level;
+                onLevels(video);
+            });
+            hls.on(Hls.Events.LEVEL_SWITCHED, () => onLevels(video));
+            hls.loadSource(video.dataset.hls);
             hls.attachMedia(video);
             video.addEventListener('play', () => hls.startLoad(), { once: true });
-        }).catch(() => video.closest('figure')?.remove());
+        }).catch(() => video.closest('.slide')?.replaceChildren(Object.assign(document.createElement('p'),
+            { className: 'gallery-error', textContent: "This trailer won't play here. It's on the game's Steam page." })));
+    };
+
+    const setUpGallery = (gallery) => {
+        if (gallery.dataset.ready) return;
+        gallery.dataset.ready = 'true';
+        const slides = [...gallery.querySelectorAll('.slide')];
+        const frames = [...gallery.querySelectorAll('[data-goto]')];
+        const strip = gallery.querySelector('.filmstrip');
+        const at = gallery.querySelector('[data-gallery-at]');
+        const caption = gallery.querySelector('[data-gallery-caption]');
+        const quality = gallery.querySelector('[data-gallery-quality]');
+        const full = gallery.querySelector('[data-gallery-full]');
+        let current = 0;
+
+        const showQuality = (video) => {
+            const hls = video?.hls;
+            const visible = Boolean(hls?.levels?.length) && slides[current].contains(video);
+            quality.closest('label').hidden = !visible;
+            if (!visible) return;
+            const playing = hls.levels[hls.currentLevel]?.height;
+            quality.replaceChildren(
+                new Option(playing && hls.autoLevelEnabled ? `Auto (${playing}p)` : 'Auto', '-1'),
+                ...hls.levels.map((l, i) => new Option(`${l.height}p`, String(i)))
+                    .sort((a, b) => parseInt(b.text) - parseInt(a.text)));
+            quality.value = hls.autoLevelEnabled ? '-1' : String(hls.currentLevel);
+        };
+
+        quality.addEventListener('change', () => {
+            const hls = slides[current].querySelector('video')?.hls;
+            if (!hls) return;
+            const level = Number(quality.value);
+            hls.currentLevel = level; // switches right away; -1 goes back to automatic
+            localStorage.setItem(QUALITY_KEY, level < 0 ? '-1' : String(hls.levels[level].height));
+        });
+
+        const show = (index) => {
+            const next = (index + slides.length) % slides.length;
+            if (next === current && !slides[next].hidden) return;
+            slides[current].querySelector('video')?.pause();
+            slides.forEach((slide, i) => { slide.hidden = i !== next; });
+            frames.forEach((frame, i) => frame.toggleAttribute('aria-current', i === next));
+            current = next;
+            at.textContent = String(next + 1);
+            caption.textContent = slides[next].dataset.caption ?? '';
+            showQuality(slides[next].querySelector('video'));
+            full.hidden = !slides[next].querySelector('img') || !document.fullscreenEnabled;
+            // Fetch the next picture early so stepping through doesn't wait on Steam.
+            const ahead = slides[(next + 1) % slides.length].querySelector('img');
+            if (ahead) ahead.loading = 'eager';
+            const frame = frames[next];
+            if (strip && frame) {
+                strip.scrollTo({ left: frame.offsetLeft - (strip.clientWidth - frame.offsetWidth) / 2,
+                    behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+            }
+        };
+
+        gallery.addEventListener('click', (event) => {
+            const step = event.target.closest('[data-gallery-step]');
+            const frame = event.target.closest('[data-goto]');
+            if (step) show(current + Number(step.dataset.galleryStep));
+            if (frame) {
+                event.preventDefault();
+                show(Number(frame.dataset.goto));
+            }
+        });
+        gallery.addEventListener('keydown', (event) => {
+            if (event.target.matches('select, video')) return;
+            if (event.key === 'ArrowRight') { event.preventDefault(); show(current + 1); }
+            if (event.key === 'ArrowLeft') { event.preventDefault(); show(current - 1); }
+        });
+
+        // Swipe on touch screens; video slides keep their own controls.
+        let startX = null;
+        const stage = gallery.querySelector('.gallery-stage');
+        stage.addEventListener('pointerdown', (event) => {
+            startX = event.pointerType === 'touch' && !event.target.closest('video') ? event.clientX : null;
+        });
+        stage.addEventListener('pointerup', (event) => {
+            if (startX === null) return;
+            const moved = event.clientX - startX;
+            if (Math.abs(moved) > 40) show(current + (moved < 0 ? 1 : -1));
+            startX = null;
+        });
+
+        full.addEventListener('click', () => stage.requestFullscreen?.());
+        stage.addEventListener('dblclick', (event) => {
+            if (event.target.closest('img')) {
+                document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.();
+            }
+        });
+
+        gallery.querySelectorAll('video[data-hls]').forEach((video) => setUpVideo(video, showQuality));
+        full.hidden = !slides[0].querySelector('img') || !document.fullscreenEnabled;
     };
 
     // htmx.onLoad runs for the first page and for every piece HTMX swaps in (the Steam panel).
     document.addEventListener('DOMContentLoaded', () => {
-        window.htmx?.onLoad((root) => root.querySelectorAll?.('video[data-hls]').forEach(setUp));
+        window.htmx?.onLoad((root) => root.querySelectorAll?.('[data-gallery]').forEach(setUpGallery));
     });
 })();
 

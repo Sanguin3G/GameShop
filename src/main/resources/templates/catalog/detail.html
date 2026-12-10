@@ -22,7 +22,7 @@
                     <h1 th:text="${product.name}">Game</h1>
                     <div class="detail-facts">
                         <a th:href="@{/(category=${product.category.id})}" th:text="${product.category.name}">Category</a>
-                        <span th:text="|Released ${@fmt.date(product.releaseDate)}|">Released</span>
+                        <span th:text="${product.releaseDate == null} ? 'Release date not announced' : |Released ${@fmt.date(product.releaseDate)}|">Released</span>
                         <span class="rating"><span class="star" aria-hidden="true">★</span> <span th:text="${product.rating}">4.5</span> / 5</span>
                     </div>
                     <p class="lead" th:text="${product.description}">Description</p>

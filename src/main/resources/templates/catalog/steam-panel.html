@@ -24,7 +24,11 @@
             <span class="live-dot" aria-hidden="true"></span>
             <strong th:text="${#numbers.formatInteger(steam.playersNow, 1, 'COMMA')}">6,960</strong> playing now
         </span>
-        <span class="strip-item" th:if="${steam.reviews != null}">
+        <span class="strip-item" th:if="${steam.reviewScore != null}">
+            <strong th:text="|${steam.reviewScore.percent}%|">97%</strong> of
+            <th:block th:text="${#numbers.formatInteger(steam.reviewScore.count, 1, 'COMMA')}">307,797</th:block> Steam reviews positive
+        </span>
+        <span class="strip-item" th:if="${steam.reviewScore == null and steam.reviews != null}">
             <strong th:text="${#numbers.formatInteger(steam.reviews, 1, 'COMMA')}">307,796</strong> Steam reviews
         </span>
         <span class="strip-item" th:if="${steam.metacritic != null}">
@@ -43,25 +47,72 @@
         </li>
     </ul>
 
-    <!--/* Overview: watch and look first, read if you want to */-->
+    <!--/* Overview: a gallery of every trailer and screenshot (app.js turns it into a slideshow;
+           without JavaScript the film strip links to the full-size pictures), and beside it what
+           Steam players think of the game. */-->
     <div id="tab-overview" hx-swap-oob="innerHTML">
-        <div class="row g-3">
-            <div th:class="${steam.screenshots.empty} ? 'col-12' : 'col-lg-8'" th:if="${steam.trailer != null}">
-                <figure class="trailer m-0">
-                    <video controls preload="none" playsinline
-                           th:attr="poster=${steam.trailer.poster},data-hls=${steam.trailer.hls}"
-                           th:aria-label="${steam.trailer.name}"></video>
-                    <figcaption class="text-secondary small mt-1" th:text="${steam.trailer.name}">Trailer</figcaption>
-                </figure>
+        <div class="row g-4">
+            <div class="col-lg-8" th:if="${steam.mediaCount() > 0}">
+                <section class="gallery" data-gallery aria-roledescription="carousel"
+                         th:aria-label="|Trailers and screenshots, ${steam.mediaCount()} in all|">
+                    <div class="gallery-stage">
+                        <figure class="slide" th:each="t, it : ${steam.trailers}" th:hidden="${!it.first}"
+                                th:attr="data-caption=${t.name}">
+                            <video controls preload="none" playsinline
+                                   th:attr="poster=${t.poster},data-hls=${t.hls}" th:aria-label="${t.name}"></video>
+                        </figure>
+                        <figure class="slide" th:each="s, it : ${steam.screenshots}"
+                                th:with="n=${steam.trailers.size() + it.index}" th:hidden="${n > 0}"
+                                th:style="|background-image: url('${s.thumbnail}')|"
+                                th:attr="data-caption=|Screenshot ${it.count} of ${steam.screenshots.size()}|">
+                            <img th:src="${s.full}" alt="" loading="lazy" width="1920" height="1080">
+                        </figure>
+                        <th:block th:if="${steam.mediaCount() > 1}">
+                            <button class="gallery-nav prev" type="button" aria-label="Previous" data-gallery-step="-1">
+                                <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></button>
+                            <button class="gallery-nav next" type="button" aria-label="Next" data-gallery-step="1">
+                                <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></button>
+                        </th:block>
+                    </div>
+                    <div class="gallery-bar">
+                        <span class="gallery-count" aria-live="polite"><b data-gallery-at>1</b> / <th:block th:text="${steam.mediaCount()}">31</th:block></span>
+                        <span class="gallery-caption" data-gallery-caption
+                              th:text="${steam.trailers.empty} ? |Screenshot 1 of ${steam.screenshots.size()}| : ${steam.trailers[0].name}">Launch trailer</span>
+                        <label class="gallery-quality" hidden>
+                            <span class="visually-hidden">Video quality</span>
+                            <select class="form-select form-select-sm" data-gallery-quality></select>
+                        </label>
+                        <button class="btn btn-quiet btn-sm" type="button" data-gallery-full hidden>Full screen</button>
+                    </div>
+                    <ol class="filmstrip" th:if="${steam.mediaCount() > 1}">
+                        <li th:each="t, it : ${steam.trailers}">
+                            <a class="frame is-trailer" th:href="${t.hls}" th:attr="data-goto=${it.index}"
+                               th:aria-current="${it.first} ? 'true'" th:aria-label="|Play ${t.name}|">
+                                <img th:src="${t.poster}" alt="" loading="lazy" width="600" height="338"></a>
+                        </li>
+                        <li th:each="s, it : ${steam.screenshots}" th:with="n=${steam.trailers.size() + it.index}">
+                            <a class="frame" th:href="${s.full}" th:attr="data-goto=${n}"
+                               th:aria-current="${n == 0} ? 'true'" th:aria-label="|Screenshot ${it.count}|">
+                                <img th:src="${s.thumbnail}" alt="" loading="lazy" width="600" height="338"></a>
+                        </li>
+                    </ol>
+                </section>
             </div>
-            <div th:class="${steam.trailer == null} ? 'col-12' : 'col-lg-4'" th:unless="${steam.screenshots.empty}">
-                <div class="shot-grid" th:classappend="${steam.trailer != null} ? 'beside-trailer'">
-                    <a th:each="s, it : ${steam.screenshots}" th:href="${s.full}" target="_blank" rel="noopener"
-                       th:aria-label="|Screenshot ${it.count}, full size|">
-                        <img th:src="${s.thumbnail}" alt="" loading="lazy" width="600" height="338">
-                    </a>
+            <aside class="steam-verdict" th:classappend="${steam.mediaCount() > 0} ? 'col-lg-4' : 'col-12'"
+                   th:if="${steam.reviewScore != null or !steam.tags.empty}">
+                <div class="review-stamp" th:if="${steam.reviewScore != null}" th:classappend="${steam.reviewScore.tone()}">
+                    <span class="stamp-label" th:text="${steam.reviewScore.label}">Overwhelmingly Positive</span>
+                    <span class="stamp-detail" th:text="|${steam.reviewScore.percent}% of ${#numbers.formatInteger(steam.reviewScore.count, 1, 'COMMA')} reviews|">97% of 307,797 reviews</span>
                 </div>
-            </div>
+                <p class="small text-secondary" th:if="${steam.reviewScore != null}">What Steam players think, in all languages.
+                    <a th:href="|${steam.storeUrl()}#app_reviews_hash|" target="_blank" rel="noopener">Read the reviews on Steam</a></p>
+                <th:block th:unless="${steam.tags.empty}">
+                    <h2 class="h6 text-secondary mt-4">Players tag it</h2>
+                    <ul class="feature-chips mt-0" aria-label="Steam user tags">
+                        <li th:each="t : ${steam.tags}" th:text="${t}">Co-op</li>
+                    </ul>
+                </th:block>
+            </aside>
         </div>
         <section class="mt-4" th:if="${steam.aboutHtml != null}">
             <h2 class="h5">About this game</h2>
@@ -175,12 +226,18 @@
     <!--/* News: the developers' own posts, newest first */-->
     <div id="tab-news" hx-swap-oob="innerHTML">
         <ul class="news-list" th:unless="${steam.news.empty}">
-            <li th:each="n : ${steam.news}">
-                <time th:datetime="${n.date}" th:text="${@fmt.date(n.date)}">Dec 1, 2026</time>
-                <a th:href="${n.url}" target="_blank" rel="noopener" th:text="${n.title}">Title</a>
-                <p th:text="${n.snippet}">Snippet</p>
+            <li th:each="n : ${steam.news}" th:classappend="${n.image == null} ? 'no-cover'">
+                <a class="news-cover" th:if="${n.image != null}" th:href="${n.url}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+                    <img th:src="${n.image}" alt="" loading="lazy" width="400" height="225"></a>
+                <div>
+                    <time th:datetime="${n.date}" th:text="${@fmt.date(n.date)}">Dec 1, 2026</time>
+                    <a class="news-title" th:href="${n.url}" target="_blank" rel="noopener" th:text="${n.title}">Title</a>
+                    <p th:text="${n.snippet}">Snippet</p>
+                </div>
             </li>
         </ul>
+        <p class="small mt-3 mb-0" th:unless="${steam.news.empty}">
+            <a th:href="|https://store.steampowered.com/news/app/${steam.appId}|" target="_blank" rel="noopener">All news on Steam</a></p>
         <p class="text-secondary" th:if="${steam.news.empty}">No announcements from the developers lately.</p>
     </div>
 </th:block>

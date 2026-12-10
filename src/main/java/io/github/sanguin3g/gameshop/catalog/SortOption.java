@@ -6,7 +6,7 @@ import org.springframework.data.domain.Sort;
 public enum SortOption {
 
     POPULAR("Top rated", Sort.by(Sort.Order.desc("rating"), Sort.Order.asc("name"))),
-    NEWEST("Newest", Sort.by(Sort.Order.desc("releaseDate"), Sort.Order.asc("name"))),
+    NEWEST("Newest", Sort.by(Sort.Order.desc("releaseDate").nullsLast(), Sort.Order.asc("name"))),
     PRICE_LOW("Price: low to high", Sort.by(Sort.Order.asc("price"), Sort.Order.asc("name"))),
     PRICE_HIGH("Price: high to low", Sort.by(Sort.Order.desc("price"), Sort.Order.asc("name"))),
     NAME("Name A-Z", Sort.by("name"));

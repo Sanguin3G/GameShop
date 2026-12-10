@@ -35,7 +35,7 @@ public class Product {
     @JoinColumn(name = "category_id")
     private Category category;
 
-    @Column(name = "release_date", nullable = false)
+    @Column(name = "release_date") // null until the developer announces a date
     private LocalDate releaseDate;
 
     @Column(nullable = false, precision = 2, scale = 1)

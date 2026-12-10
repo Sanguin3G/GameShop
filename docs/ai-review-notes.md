@@ -29,6 +29,9 @@ Steam's API doesn't return the AI disclosure, and scraping the store page would 
 | Receipt date printed as "thg 12 10, 2026" | Dates followed the browser's language (Vietnamese) | Locale fixed to `en_US` | `b1979d7` |
 | About page claimed MockMvc and CI before they existed, and that v1 required sign-in for the cart | Text written ahead of the code; the v1 code shows guests could always use the cart | Claims corrected | `57090e8`, `9376a3b` |
 | `./mvnw` would fail on Linux CI | `mvnw` was committed without the execute bit | `git update-index --chmod=+x mvnw` | "Add MockMvc tests and CI" |
+| Trailers had no quality picker in Chrome | Chrome now plays HLS natively, so the "native first" check skipped hls.js | hls.js first, native only where it can't run | "Add a media slideshow, Steam reviews and 16 games" |
+| News snippets showed a stray `\` | Steam escapes brackets meant as text (`\[RC:EA:04]`); stripping BBCode left the backslash | Escaped brackets kept as text, with a unit test | "Add a media slideshow, Steam reviews and 16 games" |
+| Deadlock couldn't be added | `release_date` was `NOT NULL`; Valve hasn't announced a date | Column made optional; pages show "not announced", Newest sorts it last | "Add a media slideshow, Steam reviews and 16 games" |
 
 ## Decisions to be able to explain
 

@@ -9,8 +9,9 @@ A small PC game store built with Spring Boot 4 and Java 25. It started as a PRJ3
 ## Features
 
 **Shop**
-- Catalog of 76 games with 15 add-ons (DLC), search with live suggestions, and filters by shelf
-- Game pages with live Steam data: players online, reviews, Metacritic, trailer, screenshots, system requirements, news
+- Catalog of 92 games with 15 add-ons (DLC), search with live suggestions, and filters by shelf
+- Game pages with live Steam data: players online, review score, player tags, Metacritic, system requirements
+- A slideshow of every trailer and screenshot, with a video quality picker; news posts with their covers
 - Notices before you buy: separate launcher, third-party account, extra DRM, AI-generated content
 - Discover: twelve picks at a time, each with the reason it was picked
 - Guest cart, sign-in at checkout, order history
@@ -25,6 +26,7 @@ A small PC game store built with Spring Boot 4 and Java 25. It started as a PRJ3
 | | |
 | --- | --- |
 | ![Game page](docs/screenshots/game-page.webp) | ![Search](docs/screenshots/search.webp) |
+| ![Trailers and screenshots with the Steam review score](docs/screenshots/game-gallery.webp) | ![News with covers, dark theme](docs/screenshots/game-news-dark.webp) |
 | ![Discover](docs/screenshots/discover.webp) | ![Cart](docs/screenshots/cart.webp) |
 | ![Admin dashboard](docs/screenshots/admin-dashboard.webp) | ![Admin games list, dark theme](docs/screenshots/admin-games-dark.webp) |
 | ![Game editor](docs/screenshots/admin-editor.webp) | ![Order detail](docs/screenshots/admin-order.webp) |
@@ -103,6 +105,8 @@ Code is grouped by feature, not by layer.
 - **Money is `BigDecimal`.**
 - **Flyway owns the schema.** Hibernate only validates it.
 - **Steam is optional.** Requests time out after a few seconds and are cached (details 30 min, player counts 5 min). Steam data loads after the page, so it never delays the price or Add to cart.
+- **Where the Steam data comes from.** Store details from `appdetails`. The review score and tags from `IStoreBrowseService/GetItems`, because the public reviews endpoint redirects scripts to the store front. News from the store's events feed, which carries the cover images that `GetNewsForApp` lacks.
+- **Trailers play through hls.js**, even in browsers that play HLS themselves, because only hls.js exposes the 1080p to 360p versions for the quality picker.
 - **Compact object headers** (`-XX:+UseCompactObjectHeaders`, standard since JDK 25) are on for `spring-boot:run` and the tests. Measured on this app after loading every page: 38.3 MB of live heap without the flag, 34.9 MB with it (9% less), with no other changes. To use it with the packaged jar, pass it to `java` yourself.
 
 ### Checkout

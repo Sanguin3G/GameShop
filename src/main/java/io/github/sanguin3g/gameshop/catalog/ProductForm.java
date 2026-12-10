@@ -24,7 +24,7 @@ public record ProductForm(
         String imageUrl,
         @NotNull @DecimalMin("0.00") @Digits(integer = 8, fraction = 2) BigDecimal price,
         @NotNull Long categoryId,
-        @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate releaseDate,
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate releaseDate, // empty: not announced yet
         @NotNull @DecimalMin("0.0") @DecimalMax("5.0") @Digits(integer = 1, fraction = 1) BigDecimal rating,
         @NotNull @Min(0) @Max(100_000) Integer stock,
         @NotBlank @Size(max = 4000) String description,

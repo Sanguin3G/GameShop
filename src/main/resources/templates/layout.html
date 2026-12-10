@@ -199,7 +199,7 @@
         <h3><a th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a></h3>
         <div class="meta">
             <span th:text="${p.category.name}">Action</span>
-            <span th:text="${p.releaseDate.year}">2020</span>
+            <span th:text="${p.releaseDate == null} ? 'TBA' : ${p.releaseDate.year}">2020</span>
         </div>
         <div class="foot">
             <span class="rating"><span class="star" aria-hidden="true">★</span> <span th:text="${p.rating}">4.5</span><span class="visually-hidden"> out of 5</span></span>

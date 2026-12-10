@@ -1,0 +1,60 @@
+-- Sixteen more games, from the shop owner's own library.
+-- Deadlock has no release date yet (Valve's invite-only playtest), so release dates become optional.
+
+ALTER TABLE product ALTER COLUMN release_date DROP NOT NULL;
+
+INSERT INTO product
+    (name, image_url, price, description, category_id, release_date, rating, stock, steam_app_id) VALUES
+    ('METAL GEAR SOLID Δ: SNAKE EATER', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2417610/05c97cbcd0cfc27c8ed6c7fc6d81e0995aa2a7d4/header.jpg', 49.99,
+        'Snake drops into a 1960s Soviet jungle to rescue a defector and settle things with his old mentor. The 2004 classic rebuilt with new graphics; same story, same boss fights.',
+        1, '2025-08-28', 4.1, 14, 2417610),
+    ('Drunken Goddess Reflux', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/7d4ab50bd6073a912094cb2b17d0617415e002d3/header.jpg', 4.99,
+        'A Russian-roulette drinking duel against a demon who might love you or kill you. Every round the rules get looser and the stakes get messier.',
+        8, '2026-12-08', 4.8, 25, 4150720),
+    ('NEEDY STREAMER OVERLOAD', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1451940/header.jpg', 15.99,
+        'Help OMGkawaiiAngel become the internet''s top streamer and watch what the chase for approval does to her. A desktop-style visual novel with many endings, few of them happy.',
+        8, '2022-01-21', 4.7, 18, 1451940),
+    ('Honkai Impact 3rd', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1671200/header.jpg', 0.00,
+        'Fast anime action with combo-heavy fights and a story told across years of updates. Free to play, with gacha for new characters and gear.',
+        10, '2021-10-21', 3.7, 999, 1671200),
+    ('Team Fortress 2', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/440/header.jpg', 0.00,
+        'Nine classes, two teams and a lot of hats. Valve''s class-based shooter still runs custom servers and silly game modes nearly two decades on. Free to play.',
+        1, '2007-10-10', 4.6, 999, 440),
+    ('Deadlock', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1422450/aa249c5e8cc8f90941bd1dbdc311773cd1afe065/header.jpg', 0.00,
+        'Valve''s hero shooter crossed with a lane-pushing MOBA. Still in early development and invite-only, so expect big changes between patches.',
+        1, NULL, 4.0, 999, 1422450),
+    ('Left 4 Dead 2', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/550/header.jpg', 9.99,
+        'Four survivors, five campaigns and an AI Director that never plays the same way twice. Still the zombie co-op game to beat, with a huge workshop behind it.',
+        9, '2009-11-16', 4.9, 30, 550),
+    ('Ready or Not', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1144200/2b44644b033a996a9efb95051bb01809215d0d23/header.jpg', 49.99,
+        'Plan the entry, stack up and clear rooms as a SWAT team where every shot has consequences. Slow, tense and best with a full squad.',
+        9, '2023-12-13', 4.0, 12, 1144200),
+    ('Guild Wars Reforged', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/29720/5f0f8576c22f454f004d280d0ec19474a547e630/header.jpg', 19.99,
+        'The original Guild Wars with modern controls, sharper visuals and Steam Deck support. Every campaign from Prophecies to Nightfall, no subscription.',
+        2, '2025-12-03', 4.4, 20, 29720),
+    ('DOOM: The Dark Ages', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3017860/header.jpg', 49.99,
+        'The Slayer goes medieval: a shield saw, a flail and a war against Hell set before DOOM (2016). Heavier and more grounded than Eternal, still fast.',
+        1, '2025-05-14', 4.4, 16, 3017860),
+    ('Far Far West', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3124540/3d16cdbe9779e103635fe500acebc1cca9239773/header_alt_assets_6.jpg', 19.99,
+        'A 1-4 player co-op shooter in a monster-infested Wild West. Take bounties, mix guns with spells and try to get paid before it all goes wrong. In Early Access.',
+        9, '2026-04-28', 4.8, 22, 3124540),
+    ('Persona 3 Reload', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2161700/header.jpg', 59.99,
+        'School by day, the Dark Hour by night. A full remake of the RPG that started modern Persona, with new art, voice acting and quality-of-life fixes.',
+        2, '2024-02-01', 4.8, 15, 2161700),
+    ('METAL GEAR SOLID V: THE PHANTOM PAIN', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/287700/header.jpg', 19.99,
+        'Big Boss wakes from a nine-year coma and builds an army. Open-world stealth with more ways to finish each mission than you''ll ever try.',
+        1, '2015-09-01', 4.6, 20, 287700),
+    ('SILENT HILL 2', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2124490/header.jpg', 69.99,
+        'James returns to Silent Hill after a letter from his late wife. A faithful remake of the psychological horror classic, foggier and more unsettling than before.',
+        5, '2024-10-07', 4.7, 10, 2124490),
+    ('Kingdom Come: Deliverance', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/379430/43b72106345687f4a2bf94d5f98335e52c1cd598/header.jpg', 29.99,
+        'A blacksmith''s son in 15th-century Bohemia: no magic, no dragons. Learn to fight, read and survive in a realistic open-world RPG.',
+        2, '2018-02-13', 4.2, 18, 379430),
+    ('Kingdom Come: Deliverance II', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1771300/3b3bcdecd51d41df8efbddb97fa87034238ba99f/header.jpg', 59.99,
+        'Henry''s story continues across a much bigger Bohemia, with better combat, sharper writing and a world that remembers what you did.',
+        2, '2025-02-04', 4.7, 14, 1771300);
+
+-- Staff picks become the owner's favourites: The Witcher 3, Baldur's Gate 3, Disco Elysium,
+-- Like a Dragon: Infinite Wealth, Divinity: Original Sin 2, Deus Ex: Mankind Divided,
+-- Kingdom Come: Deliverance and NEEDY STREAMER OVERLOAD.
+UPDATE product SET staff_pick = (id IN (1, 5, 15, 62, 66, 68) OR steam_app_id IN (379430, 1451940));

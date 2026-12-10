@@ -86,6 +86,7 @@
                         <input class="form-control" type="date" th:field="*{releaseDate}" data-preview="date"
                                th:classappend="${#fields.hasErrors('releaseDate')} ? 'is-invalid'">
                         <div class="invalid-feedback" th:errors="*{releaseDate}">Error</div>
+                        <div class="form-text">Leave empty if it isn't announced yet.</div>
                     </div>
                 </div>
             </fieldset>

@@ -41,6 +41,12 @@ public class SteamStore {
     private static final Duration DETAILS_TTL = Duration.ofMinutes(30);
     private static final Duration PLAYERS_TTL = Duration.ofMinutes(5);
     private static final int MAX_DLC_PRICED = 250; // keeps the request URL a sensible length
+    private static final int MAX_TRAILERS = 4;
+    private static final int MAX_NEWS = 4;
+    private static final int MAX_TAGS = 8;
+    private static final Duration TAGS_TTL = Duration.ofDays(1);
+    private static final Pattern CAPSULE = Pattern.compile("\"localized_capsule_image\":\\[\"([\\w.]+)\"");
+    private static final Pattern CLAN_IMAGE = Pattern.compile("\\{STEAM_CLAN_IMAGE}/(\\d+/[\\w.]+)");
     /** Steam lists 20+ "categories" per game; these are the ones a buyer cares about. */
     private static final Set<String> FEATURES = Set.of("Single-player", "Online Co-op", "Co-op", "Multi-player",
             "Online PvP", "PvP", "Shared/Split Screen", "Cross-Platform Multiplayer", "Full controller support",
@@ -53,6 +59,8 @@ public class SteamStore {
     private final Map<Integer, Cached<Integer>> players = new ConcurrentHashMap<>();
     private final Map<Integer, Cached<List<SteamDetails.News>>> news = new ConcurrentHashMap<>();
     private final Map<Integer, Cached<SteamDetails.DlcTotal>> dlcTotals = new ConcurrentHashMap<>();
+    private final Map<Integer, Cached<StoreInfo>> storeInfo = new ConcurrentHashMap<>();
+    private final Map<Integer, Cached<Map<Integer, String>>> tagNames = new ConcurrentHashMap<>();
 
     public SteamStore(Clock clock) {
         this.clock = clock;
@@ -60,7 +68,7 @@ public class SteamStore {
         var requests = new SimpleClientHttpRequestFactory();
         requests.setConnectTimeout(Duration.ofSeconds(3));
         requests.setReadTimeout(Duration.ofSeconds(6));
-        this.store = RestClient.builder().baseUrl("https://store.steampowered.com/api").requestFactory(requests).build();
+        this.store = RestClient.builder().baseUrl("https://store.steampowered.com").requestFactory(requests).build();
         this.api = RestClient.builder().baseUrl("https://api.steampowered.com").requestFactory(requests).build();
     }
 
@@ -89,59 +97,134 @@ public class SteamStore {
         List<String> features = d.categories() == null ? List.of()
                 : d.categories().stream().map(Category::description).filter(FEATURES::contains).toList();
         List<SteamDetails.Screenshot> shots = d.screenshots() == null ? List.of()
-                : d.screenshots().stream().limit(6)
-                        .map(s -> new SteamDetails.Screenshot(s.thumbnail(), s.full())).toList();
+                : d.screenshots().stream().map(s -> new SteamDetails.Screenshot(s.thumbnail(), s.full())).toList();
         List<String> platforms = new ArrayList<>();
         if (d.platforms() != null) {
             if (d.platforms().windows()) platforms.add("Windows");
             if (d.platforms().mac()) platforms.add("macOS");
             if (d.platforms().linux()) platforms.add("Linux / Steam Deck");
         }
-        SteamDetails.Trailer trailer = d.movies() == null ? null : d.movies().stream()
+        List<SteamDetails.Trailer> trailers = d.movies() == null ? List.of() : d.movies().stream()
                 .filter(m -> m.hls() != null)
-                .findFirst()
+                .limit(MAX_TRAILERS)
                 .map(m -> new SteamDetails.Trailer(m.name(), m.thumbnail(), m.hls()))
-                .orElse(null);
+                .toList();
+        StoreInfo info = storeInfo(appId);
         boolean onSale = d.price() != null && d.price().discountPercent() > 0;
         return new SteamDetails(appId,
                 playersNow(appId),
-                d.recommendations() == null ? null : d.recommendations().total(),
+                d.recommendations() == null ? null : d.recommendations().total(), info.reviews(),
                 d.metacritic() == null ? null : d.metacritic().score(),
                 d.metacritic() == null ? null : d.metacritic().url(),
                 d.free() ? "Free to play" : d.price() == null ? null : d.price().finalFormatted(),
                 onSale ? d.price().discountPercent() : 0,
                 orEmpty(d.developers()), orEmpty(d.publishers()), platforms, blankToNull(d.website()),
-                features, controllerSupport(d.controllerSupport()),
+                features, info.tags(), controllerSupport(d.controllerSupport()),
                 d.achievements() == null ? null : d.achievements().total(),
                 d.dlc() == null ? 0 : d.dlc().size(), dlcTotal(appId, d.dlc()),
                 ageRating(d.ratings()),
                 d.contentDescriptors() == null ? null : blankToNull(d.contentDescriptors().notes()),
                 blankToNull(d.accountNotice()), launcher(d.accountNotice()), blankToNull(d.drmNotice()),
                 languages(d.supportedLanguages()),
-                trailer, shots, SteamHtml.clean(d.aboutTheGame()),
+                trailers, shots, SteamHtml.clean(d.aboutTheGame()),
                 SteamHtml.clean(requirement(d.pcRequirements(), "minimum")),
                 SteamHtml.clean(requirement(d.pcRequirements(), "recommended")),
                 news(appId));
     }
 
-    /** The developers' own latest announcements on Steam (patch notes, seasons, events). */
+    /**
+     * The developers' latest posts (patch notes, updates, events), with the cover image Steam's
+     * library shows for each. They come from the store's events feed, which has those images;
+     * the documented news API doesn't.
+     */
     public List<SteamDetails.News> news(int appId) {
         return cached(news, appId, DETAILS_TTL, () -> {
             try {
-                NewsEnvelope body = api.get()
-                        .uri("/ISteamNews/GetNewsForApp/v2/?appid={id}&count=3&maxlength=400"
-                                + "&feeds=steam_community_announcements&format=json", appId)
-                        .retrieve().body(NewsEnvelope.class);
-                if (body == null || body.appnews() == null || body.appnews().newsitems() == null) {
+                JsonNode body = store.get()
+                        .uri("/events/ajaxgetadjacentpartnerevents/?appid={id}&count_before=0&count_after={n}&lang_list=0",
+                                appId, MAX_NEWS)
+                        .retrieve().body(JsonNode.class);
+                if (body == null) {
                     return List.of();
                 }
-                return body.appnews().newsitems().stream()
-                        .map(n -> new SteamDetails.News(n.title(), n.url(),
-                                LocalDate.ofInstant(Instant.ofEpochSecond(n.date()), ZoneOffset.UTC),
-                                snippet(n.contents())))
-                        .toList();
+                List<SteamDetails.News> list = new ArrayList<>();
+                for (JsonNode event : body.path("events")) {
+                    JsonNode post = event.path("announcement_body");
+                    String text = post.path("body").asString("");
+                    list.add(new SteamDetails.News(event.path("event_name").asString(""),
+                            "https://store.steampowered.com/news/app/" + appId + "/view/" + event.path("gid").asString(""),
+                            LocalDate.ofInstant(Instant.ofEpochSecond(event.path("rtime32_start_time").asLong()), ZoneOffset.UTC),
+                            snippet(text),
+                            newsImage(post.path("clanid").asString(""), event.path("jsondata").asString(""), text)));
+                }
+                return List.copyOf(list);
             } catch (RestClientException e) {
                 return List.of();
+            }
+        });
+    }
+
+    /** The post's library cover, or else the first picture in it, or null. */
+    static String newsImage(String clanId, String eventJson, String body) {
+        Matcher capsule = CAPSULE.matcher(eventJson);
+        if (!clanId.isBlank() && capsule.find()) {
+            return "https://clan.akamai.steamstatic.com/images/" + clanId + "/" + capsule.group(1);
+        }
+        Matcher inline = CLAN_IMAGE.matcher(body);
+        return inline.find() ? "https://clan.akamai.steamstatic.com/images/" + inline.group(1) : null;
+    }
+
+    /**
+     * The review score Steam shows on its store page and the players' own tags. The public
+     * reviews endpoint redirects scripts to the store front, so this asks the store service
+     * the Steam client itself uses. Both are optional: an empty result never fails the page.
+     */
+    StoreInfo storeInfo(int appId) {
+        return cached(storeInfo, appId, DETAILS_TTL, () -> {
+            String request = """
+                    {"ids":[{"appid":%d}],"context":{"language":"english","country_code":"US"},\
+                    "data_request":{"include_reviews":true,"include_tag_count":%d}}""".formatted(appId, MAX_TAGS);
+            try {
+                JsonNode body = api.get()
+                        .uri("/IStoreBrowseService/GetItems/v1/?input_json={q}", request)
+                        .retrieve().body(JsonNode.class);
+                JsonNode item = body == null ? null : body.path("response").path("store_items").path(0);
+                if (item == null || item.isMissingNode()) {
+                    return StoreInfo.NONE;
+                }
+                JsonNode summary = item.path("reviews").path("summary_filtered");
+                long count = summary.path("review_count").asLong(0);
+                SteamDetails.Reviews reviews = count == 0 ? null : new SteamDetails.Reviews(
+                        summary.path("review_score_label").asString(""), summary.path("review_score").asInt(0),
+                        summary.path("percent_positive").asInt(0), count);
+                Map<Integer, String> names = tagNames();
+                List<String> tags = new ArrayList<>();
+                for (JsonNode tag : item.path("tags")) {
+                    String name = names.get(tag.path("tagid").asInt());
+                    if (name != null) tags.add(name);
+                }
+                return new StoreInfo(reviews, List.copyOf(tags));
+            } catch (RestClientException e) {
+                return StoreInfo.NONE;
+            }
+        });
+    }
+
+    /** Tag ids to names ("1685" is "Co-op"). The list barely changes, so it is kept for a day. */
+    private Map<Integer, String> tagNames() {
+        return cached(tagNames, 0, TAGS_TTL, () -> {
+            try {
+                JsonNode body = api.get().uri("/IStoreService/GetTagList/v1/?language=english")
+                        .retrieve().body(JsonNode.class);
+                Map<Integer, String> names = new java.util.HashMap<>();
+                if (body != null) {
+                    for (JsonNode tag : body.path("response").path("tags")) {
+                        names.put(tag.path("tagid").asInt(), tag.path("name").asString(""));
+                    }
+                }
+                return Map.copyOf(names);
+            } catch (RestClientException e) {
+                return Map.of();
             }
         });
     }
@@ -158,7 +241,7 @@ public class SteamStore {
             String ids = dlc.stream().limit(MAX_DLC_PRICED).map(String::valueOf).collect(Collectors.joining(","));
             try {
                 Map<String, JsonNode> body = store.get()
-                        .uri("/appdetails?appids={ids}&cc=us&filters=price_overview", ids)
+                        .uri("/api/appdetails?appids={ids}&cc=us&filters=price_overview", ids)
                         .retrieve()
                         .body(new ParameterizedTypeReference<>() { });
                 if (body == null) {
@@ -202,7 +285,7 @@ public class SteamStore {
             Map<String, Envelope> body;
             try {
                 body = store.get()
-                        .uri("/appdetails?appids={id}&cc=us&l=en", appId)
+                        .uri("/api/appdetails?appids={id}&cc=us&l=en", appId)
                         .retrieve()
                         .body(new ParameterizedTypeReference<>() { });
             } catch (RestClientException e) {
@@ -251,10 +334,15 @@ public class SteamStore {
         }
     }
 
-    /** News posts use BBCode and image placeholders; keep only the first sentences of plain text. */
-    private static String snippet(String contents) {
+    /**
+     * News posts use BBCode and image placeholders; keep only the first sentences of plain text.
+     * A bracket meant as text is escaped ("\\[RC:EA:04]"), so it survives the tag stripping.
+     */
+    static String snippet(String contents) {
         String text = SteamHtml.text(contents == null ? ""
-                : contents.replaceAll("\\[[^\\]]*\\]", " ").replaceAll("\\{STEAM_CLAN_IMAGE}\\S*", " "));
+                : contents.replace("\\[", "\u0001").replace("\\]", "]")
+                        .replaceAll("\\[[^\\]]*\\]", " ").replaceAll("\\{STEAM_CLAN_IMAGE}\\S*", " ")
+                        .replace('\u0001', '['));
         text = text.replaceAll("\\s+", " ").strip();
         return text.length() <= 220 ? text : text.substring(0, text.lastIndexOf(' ', 220)) + "...";
     }
@@ -389,11 +477,9 @@ public class SteamStore {
 
     record Movie(String name, String thumbnail, @JsonProperty("hls_h264") String hls) { }
 
-    record NewsEnvelope(AppNews appnews) { }
-
-    record AppNews(List<NewsItem> newsitems) { }
-
-    record NewsItem(String title, String url, long date, String contents) { }
+    record StoreInfo(SteamDetails.Reviews reviews, List<String> tags) {
+        static final StoreInfo NONE = new StoreInfo(null, List.of());
+    }
 
     record PlayersEnvelope(Players response) { }
 
