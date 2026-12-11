@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: shell('Accounts', 'accounts', ~{::main})}">
+<body>
+<main>
+    <div class="admin-head">
+        <div>
+            <h1>Accounts</h1>
+            <p>You can't change your own role or remove your own account.</p>
+        </div>
+    </div>
+
+    <section class="panel p-0 table-responsive">
+        <table class="table ledger mb-0">
+            <thead><tr><th class="ps-3">Username</th><th>Joined</th><th>Role</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${accounts}" th:with="me=${a.username.equalsIgnoreCase(#authentication.name)}">
+                <td class="ps-3">
+                    <a class="person" th:href="@{/u/{name}(name=${a.username})}" title="Open their profile"><span th:replace="~{layout :: monogram(${a.username})}"></span>
+                        <span class="fw-bold" th:text="${a.username}">user</span>
+                        <span class="you-tag" th:if="${me}">you</span></a>
+                </td>
+                <td class="text-secondary"><time th:datetime="${a.createdAt}" th:title="${@fmt.dateTime(a.createdAt)}" th:text="${@fmt.ago(a.createdAt)}">2026</time></td>
+                <td>
+                    <form th:action="@{/admin/accounts/{id}/role(id=${a.id})}" method="post" class="d-flex gap-2">
+                        <label class="visually-hidden" th:for="|role-${a.id}|">Role</label>
+                        <select class="form-select form-select-sm w-auto" name="role" th:id="|role-${a.id}|" th:disabled="${me}">
+                            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == a.role}">ROLE</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary" type="submit" th:disabled="${me}">Save</button>
+                    </form>
+                </td>
+                <td class="text-end">
+                    <form th:action="@{/admin/accounts/{id}/delete(id=${a.id})}" method="post" th:unless="${me}"
+                          th:data-confirm="|Remove ${a.username} and their orders?|">
+                        <button class="btn btn-sm btn-quiet danger" type="submit"><svg th:replace="~{layout :: icon('trash')}"></svg> Remove</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

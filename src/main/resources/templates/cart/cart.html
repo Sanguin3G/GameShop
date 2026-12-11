@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Your cart')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell container py-5">
+    <div class="section-heading">
+        <h1>Shopping cart</h1>
+        <p>Take your time. You only need to sign in when you check out.</p>
+    </div>
+
+    <div id="cart-panel" th:fragment="panel">
+        <div class="empty-state" th:if="${view.empty}">
+            <h3>Your cart is taking a quiet moment.</h3>
+            <p>Not sure what you want? Discover picks twelve games for you, with the reason for each.</p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                <a class="btn btn-primary" th:href="@{/discover}">Dig through the crate</a>
+                <a class="btn btn-outline-primary" th:href="@{/}">Browse the shelf</a>
+            </div>
+        </div>
+
+        <div class="row g-4 g-xl-5" th:unless="${view.empty}">
+            <div class="col-lg-8">
+                <ul class="cart-lines">
+                    <li th:each="line : ${view.lines}" th:with="p=${line.product}">
+                        <a class="cart-cover" th:href="@{/games/{id}(id=${p.id})}"><img th:src="${p.imageUrl}" alt="" width="150" height="70"></a>
+                        <div class="cart-what">
+                            <a class="fw-bold text-reset" th:href="@{/games/{id}(id=${p.id})}" th:text="${p.name}">Game</a>
+                            <div class="small text-secondary"
+                                 th:text="|${p.addOn ? 'Add-on for ' + p.baseGame.name : p.category.name}, ${@fmt.money(p.price)} each|">Co-op, $9.99 each</div>
+                            <div class="small text-danger mt-1" th:if="${line.exceedsStock()}"
+                                 th:text="${p.stock == 0} ? 'Sold out since you added it.' : |Only ${p.stock} left. Lower the quantity to check out.|">
+                                Stock warning
+                            </div>
+                            <!--/* One form, three buttons: each button sends its own quantity.
+                                   HTMX swaps the whole panel so totals and warnings stay correct. */-->
+                            <form th:action="@{/cart/update}" method="post" class="qty-stepper mt-2"
+                                  hx-post="/cart/update" hx-target="#cart-panel" hx-swap="outerHTML">
+                                <input type="hidden" name="productId" th:value="${p.id}">
+                                <button class="btn btn-sm btn-outline-primary" type="submit" name="quantity"
+                                        th:value="${line.quantity - 1}" aria-label="One less">−</button>
+                                <span class="qty" th:text="${line.quantity}">1</span>
+                                <button class="btn btn-sm btn-outline-primary" type="submit" name="quantity"
+                                        th:value="${line.quantity + 1}" aria-label="One more">+</button>
+                                <button class="btn btn-sm btn-link text-danger ms-1" type="submit" name="quantity"
+                                        value="0"><svg th:replace="~{layout :: icon('trash')}"></svg> Remove</button>
+                            </form>
+                        </div>
+                        <strong class="cart-subtotal" th:text="${@fmt.money(line.subtotal())}">$9.99</strong>
+                    </li>
+                </ul>
+                <a class="more-link small mt-3 d-inline-flex" th:href="@{/}">Keep browsing</a>
+            </div>
+            <div class="col-lg-4">
+                <div class="receipt-stack">
+                    <div th:replace="~{layout :: receipt(${view})}"></div>
+                    <a class="btn btn-buy btn-lg w-100 mt-4" th:href="@{/checkout}"
+                       th:classappend="${view.hasStockProblem()} ? 'disabled'">Check out</a>
+                    <p class="small text-secondary text-center mt-2 mb-0">You'll sign in, if you haven't, and see it once more before paying.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

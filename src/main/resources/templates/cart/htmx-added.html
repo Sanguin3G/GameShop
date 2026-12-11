@@ -1,0 +1,6 @@
+<!--/* HTMX response to "Add to cart": the message goes into #flash, and the badge in the
+       header is replaced out-of-band (hx-swap-oob). */-->
+<th:block xmlns:th="http://www.thymeleaf.org">
+    <th:block th:replace="~{layout :: messages}"></th:block>
+    <span th:replace="~{layout :: cartCountOob}"></span>
+</th:block>

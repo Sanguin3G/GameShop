@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(|Order #${order.id}|)}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell container py-5">
+    <div class="section-heading d-flex justify-content-between align-items-end">
+        <div>
+            <div class="kicker" th:text="${@fmt.dateTime(order.createdAt)}">Placed</div>
+            <h1 th:text="|Order #${order.id}|">Order</h1>
+        </div>
+        <a class="btn btn-outline-primary" th:href="@{/orders}">All orders</a>
+    </div>
+
+    <div class="surface table-responsive">
+        <table class="table mb-0">
+            <thead><tr><th>Game</th><th>Unit price</th><th class="text-center">Qty</th><th class="text-end">Subtotal</th></tr></thead>
+            <tbody>
+            <tr th:each="item : ${order.items}">
+                <td>
+                    <a class="d-flex align-items-center gap-3 text-reset text-decoration-none"
+                       th:href="@{/games/{id}(id=${item.product.id})}">
+                        <img th:src="${item.product.imageUrl}" width="96" height="45" th:alt="${item.product.name}">
+                        <span th:text="${item.product.name}">Game</span>
+                    </a>
+                </td>
+                <td th:text="${@fmt.money(item.unitPrice)}">$9.99</td>
+                <td class="text-center" th:text="${item.quantity}">1</td>
+                <td class="text-end" th:text="${@fmt.money(item.subtotal)}">$9.99</td>
+            </tr>
+            </tbody>
+            <tfoot>
+            <tr><td colspan="3" class="text-end fw-semibold">Total</td>
+                <td class="text-end fw-bold" th:text="${@fmt.money(order.totalAmount)}">$9.99</td></tr>
+            </tfoot>
+        </table>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

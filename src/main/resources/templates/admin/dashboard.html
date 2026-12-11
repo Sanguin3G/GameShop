@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: shell('Overview', 'dashboard', ~{::main})}">
+<body>
+<main>
+    <div class="admin-head">
+        <div>
+            <h1 th:text="|${@fmt.greeting()}, ${@fmt.firstName(#authentication.name)}|">Good afternoon, Admin</h1>
+            <p><span th:text="${@fmt.today()}">Thursday, December 10</span>.
+                <span th:text="${rail.ordersToday == 0} ? 'No orders yet today.' : |${rail.ordersToday} order${rail.ordersToday == 1 ? '' : 's'} so far today, ${@fmt.money(rail.revenueToday)} in the till.|">3 orders today.</span>
+                <a th:if="${lowStockCount > 0}" th:href="@{/admin/products(show='low')}" th:text="|${lowStockCount} game${lowStockCount == 1 ? '' : 's'} to restock.|">8 to restock.</a></p>
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <a class="btn btn-outline-primary" th:href="@{/admin/products/import}"><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#plus}"/></svg> Add a game from Steam</a>
+        <a class="btn btn-outline-primary" th:href="@{/admin/products}"><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#tag}"/></svg> Change prices and stock</a>
+        <a class="btn btn-outline-primary" th:href="@{/admin/orders}"><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#orders}"/></svg> See orders</a>
+        <a class="btn btn-outline-primary" th:href="@{/}"><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#store}"/></svg> View the shop</a>
+    </div>
+
+    <!--/* The last 30 days, compared with the 30 days before (ShopStats). */-->
+    <section class="stat-tiles" aria-label="Last 30 days">
+        <!--/* Revenue is money in the till, so it's printed on till paper. */-->
+        <div class="stat-tile till">
+            <div class="label">Revenue, last 30 days</div>
+            <div class="value" th:text="${@fmt.money(stats.revenue)}">$0</div>
+            <div class="note" th:with="c=${stats.revenueChange()}">
+                <span th:if="${c != null}" th:class="${c >= 0} ? 'up' : 'down'" th:text="${c >= 0} ? |+${c}%| : |${c}%|">+5%</span>
+                <span th:text="${c != null} ? 'vs. the 30 days before' : 'nothing to compare yet'">vs. before</span>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="label">Orders, last 30 days</div>
+            <div class="value" th:text="${stats.orders}">0</div>
+            <div class="note" th:with="c=${stats.ordersChange()}">
+                <span th:if="${c != null}" th:class="${c >= 0} ? 'up' : 'down'" th:text="${c >= 0} ? |+${c}%| : |${c}%|">+5%</span>
+                <span th:text="${c != null} ? 'vs. the 30 days before' : 'nothing to compare yet'">vs. before</span>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="label">Customers</div>
+            <div class="value" th:text="${stats.customers}">0</div>
+            <div class="note"><a th:href="@{/admin/accounts}">Manage accounts</a></div>
+        </div>
+        <div class="stat-tile">
+            <div class="label">Low on stock</div>
+            <div class="value" th:text="${stats.lowStock}">0</div>
+            <div class="note"><a th:href="@{/admin/products(show='low')}" th:text="${stats.soldOut == 0} ? 'None sold out' : |${stats.soldOut} sold out|">1 sold out</a></div>
+        </div>
+    </section>
+
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <section class="panel h-100">
+                <div class="panel-title">
+                    <h2><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#alert}"/></svg> Restock soon</h2>
+                    <a class="more-link" th:href="@{/admin/products(show='low')}">All of them <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+                </div>
+                <p class="text-secondary mb-0" th:if="${lowStock.empty}">Every game has more than 5 copies.</p>
+                <ul class="activity" th:unless="${lowStock.empty}">
+                    <li th:each="p : ${lowStock}">
+                        <span th:replace="~{layout :: stock(${p})}"></span>
+                        <a th:href="@{/admin/products/{id}/edit(id=${p.id})}" th:text="${p.name}">Game</a>
+                        <span class="text-secondary small" th:text="${p.category.name}">Category</span>
+                    </li>
+                </ul>
+            </section>
+        </div>
+
+        <div class="col-xl-6">
+            <section class="panel h-100">
+                <div class="panel-title">
+                    <h2><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#trophy}"/></svg> Best sellers</h2>
+                    <span class="text-secondary small">All time</span>
+                </div>
+                <p class="text-secondary mb-0" th:if="${bestSellers.empty}">No orders yet.</p>
+                <div th:each="s : ${bestSellers}" class="mb-3">
+                    <div class="leader small mb-1">
+                        <span class="fw-bold" th:text="${s.productName}">Game</span>
+                        <span class="text-secondary" th:text="|${s.unitsSold} sold, ${@fmt.money(s.revenue)}|">3 sold</span>
+                    </div>
+                    <!--/* A plain CSS bar instead of a chart library: width = share of the top seller. */-->
+                    <div class="stat-bar"><span th:style="|width: ${s.unitsSold * 100 / topUnits}%|"></span></div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12">
+            <section class="panel">
+                <div class="panel-title">
+                    <h2><svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#clock}"/></svg> Recent orders</h2>
+                    <a class="more-link" th:href="@{/admin/orders}">All orders <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+                </div>
+                <p class="text-secondary mb-0" th:if="${recentOrders.empty}">No orders yet.</p>
+                <ul class="activity" th:unless="${recentOrders.empty}">
+                    <li th:each="o : ${recentOrders}">
+                        <span th:replace="~{layout :: monogram(${o.customer})}"></span>
+                        <span>
+                            <a th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.customer}">customer</a>
+                            <span class="text-secondary" th:text="|bought ${o.itemCount} game${o.itemCount == 1 ? '' : 's'} for ${@fmt.money(o.total)}|">bought</span>
+                        </span>
+                        <time th:datetime="${o.createdAt}" th:text="${@fmt.ago(o.createdAt)}">2 hours ago</time>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </div>
+</main>
+</body>
+</html>

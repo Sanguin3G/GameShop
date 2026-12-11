@@ -1,0 +1,247 @@
+<!--/*
+  Steam content for a game page, from CatalogController#steamPanel. The page asks once, after it
+  has loaded; each piece below is an out-of-band swap (hx-swap-oob) into its own spot: the live
+  strip under the description and the Overview, Details, System requirements and News tabs.
+*/-->
+<th:block xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:if="${steamDown != null}">
+    <div id="tab-overview" hx-swap-oob="innerHTML">
+        <p class="text-secondary">Steam isn't answering right now, so the trailer, screenshots and live numbers
+            are missing. Try again in a few minutes.</p>
+    </div>
+    <div id="tab-details" hx-swap-oob="innerHTML"><p class="text-secondary">Steam isn't answering right now.</p></div>
+    <div id="tab-reqs" hx-swap-oob="innerHTML"><p class="text-secondary">Steam isn't answering right now.</p></div>
+    <div id="tab-news" hx-swap-oob="innerHTML"><p class="text-secondary">Steam isn't answering right now.</p></div>
+</th:block>
+
+<th:block th:if="${steam != null}">
+
+    <!--/* Live numbers, next to the buy button */-->
+    <div id="steam-strip" hx-swap-oob="innerHTML">
+        <!--/* Steam counts players on the game, not its add-ons, so an add-on reports 0. */-->
+        <span class="strip-item" th:if="${steam.playersNow != null and steam.playersNow > 0}">
+            <span class="live-dot" aria-hidden="true"></span>
+            <strong th:text="${#numbers.formatInteger(steam.playersNow, 1, 'COMMA')}">6,960</strong> playing now
+        </span>
+        <span class="strip-item" th:if="${steam.reviewScore != null}">
+            <svg th:replace="~{layout :: icon(${steam.reviewScore.score >= 6} ? 'thumb-up' : (${steam.reviewScore.score == 5} ? 'chat' : 'thumb-down'))}"></svg>
+            <strong th:text="|${steam.reviewScore.percent}%|">97%</strong> of
+            <th:block th:text="${#numbers.formatInteger(steam.reviewScore.count, 1, 'COMMA')}">307,797</th:block> Steam reviews positive
+        </span>
+        <span class="strip-item" th:if="${steam.reviewScore == null and steam.reviews != null}">
+            <strong th:text="${#numbers.formatInteger(steam.reviews, 1, 'COMMA')}">307,796</strong> Steam reviews
+        </span>
+        <span class="strip-item" th:if="${steam.metacritic != null}">
+            <svg th:replace="~{layout :: icon('star')}"></svg>
+            Metacritic <strong th:text="${steam.metacritic}">85</strong>
+        </span>
+    </div>
+
+    <!--/* Added after the AI disclosure, which the page already shows (hx-swap-oob="beforeend"). */-->
+    <ul id="steam-catches" hx-swap-oob="beforeend" th:if="${steam.hasCatches()}">
+        <li class="catch" th:if="${steam.accountNotice != null}">
+            <strong th:text="${steam.launcher != null} ? |Opens ${steam.launcher}.| : 'Needs another account.'">Needs another account.</strong>
+            <span th:text="|You sign in with: ${steam.accountNotice}.|">EA Account</span>
+        </li>
+        <li class="catch" th:if="${steam.drmNotice != null}">
+            <strong>Extra copy protection.</strong> <span th:text="${steam.drmNotice}">Denuvo Anti-tamper</span>
+        </li>
+    </ul>
+
+    <!--/* Overview: a gallery of every trailer and screenshot (app.js turns it into a slideshow;
+           without JavaScript the film strip links to the full-size pictures), and beside it what
+           Steam players think of the game. */-->
+    <div id="tab-overview" hx-swap-oob="innerHTML">
+        <div class="row g-4">
+            <div class="col-lg-8" th:if="${steam.mediaCount() > 0}">
+                <section class="gallery" data-gallery aria-roledescription="carousel"
+                         th:aria-label="|Trailers and screenshots, ${steam.mediaCount()} in all|">
+                    <div class="gallery-stage">
+                        <figure class="slide" th:each="t, it : ${steam.trailers}" th:hidden="${!it.first}"
+                                th:attr="data-caption=${t.name}">
+                            <video controls preload="none" playsinline
+                                   th:attr="poster=${t.poster},data-hls=${t.hls}" th:aria-label="${t.name}"></video>
+                        </figure>
+                        <figure class="slide" th:each="s, it : ${steam.screenshots}"
+                                th:with="n=${steam.trailers.size() + it.index}" th:hidden="${n > 0}"
+                                th:style="|background-image: url('${s.thumbnail}')|"
+                                th:attr="data-caption=|Screenshot ${it.count} of ${steam.screenshots.size()}|">
+                            <img th:src="${s.full}" alt="" loading="lazy" width="1920" height="1080">
+                        </figure>
+                        <th:block th:if="${steam.mediaCount() > 1}">
+                            <button class="gallery-nav prev" type="button" aria-label="Previous" data-gallery-step="-1">
+                                <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></button>
+                            <button class="gallery-nav next" type="button" aria-label="Next" data-gallery-step="1">
+                                <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></button>
+                        </th:block>
+                    </div>
+                    <div class="gallery-bar">
+                        <span class="gallery-count" aria-live="polite"><b data-gallery-at>1</b> / <th:block th:text="${steam.mediaCount()}">31</th:block></span>
+                        <span class="gallery-caption" data-gallery-caption
+                              th:text="${steam.trailers.empty} ? |Screenshot 1 of ${steam.screenshots.size()}| : ${steam.trailers[0].name}">Launch trailer</span>
+                        <label class="gallery-quality" hidden>
+                            <span class="visually-hidden">Video quality</span>
+                            <select class="form-select form-select-sm" data-gallery-quality></select>
+                        </label>
+                        <button class="btn btn-quiet btn-sm" type="button" data-gallery-full hidden>Full screen</button>
+                    </div>
+                    <ol class="filmstrip" th:if="${steam.mediaCount() > 1}">
+                        <li th:each="t, it : ${steam.trailers}">
+                            <a class="frame is-trailer" th:href="${t.hls}" th:attr="data-goto=${it.index}"
+                               th:aria-current="${it.first} ? 'true'" th:aria-label="|Play ${t.name}|">
+                                <img th:src="${t.poster}" alt="" loading="lazy" width="600" height="338"></a>
+                        </li>
+                        <li th:each="s, it : ${steam.screenshots}" th:with="n=${steam.trailers.size() + it.index}">
+                            <a class="frame" th:href="${s.full}" th:attr="data-goto=${n}"
+                               th:aria-current="${n == 0} ? 'true'" th:aria-label="|Screenshot ${it.count}|">
+                                <img th:src="${s.thumbnail}" alt="" loading="lazy" width="600" height="338"></a>
+                        </li>
+                    </ol>
+                </section>
+            </div>
+            <aside class="steam-verdict" th:classappend="${steam.mediaCount() > 0} ? 'col-lg-4' : 'col-12'"
+                   th:if="${steam.reviewScore != null or !steam.tags.empty}">
+                <div class="review-stamp" th:if="${steam.reviewScore != null}" th:classappend="${steam.reviewScore.tone()}">
+                    <span class="stamp-label" th:text="${steam.reviewScore.label}">Overwhelmingly Positive</span>
+                    <span class="stamp-detail" th:text="|${steam.reviewScore.percent}% of ${#numbers.formatInteger(steam.reviewScore.count, 1, 'COMMA')} reviews|">97% of 307,797 reviews</span>
+                </div>
+                <p class="small text-secondary" th:if="${steam.reviewScore != null}">What Steam players think, in all languages.
+                    <a th:href="|${steam.storeUrl()}#app_reviews_hash|" target="_blank" rel="noopener">Read the reviews on Steam</a></p>
+                <th:block th:unless="${steam.tags.empty}">
+                    <h2 class="h6 text-secondary mt-4">Players tag it</h2>
+                    <ul class="feature-chips mt-0" aria-label="Steam user tags">
+                        <li th:each="t : ${steam.tags}" th:text="${t}">Co-op</li>
+                    </ul>
+                </th:block>
+            </aside>
+        </div>
+        <section class="mt-4" th:if="${steam.aboutHtml != null}">
+            <h2 class="h5">About this game</h2>
+            <div class="steam-about" id="steam-about" th:utext="${steam.aboutHtml}">Description</div>
+            <button class="btn btn-outline-primary btn-sm mt-3" type="button"
+                    data-expand="#steam-about" aria-expanded="false">Read the full description</button>
+        </section>
+    </div>
+
+    <!--/* Details: facts as a two-column sheet, long lists folded away */-->
+    <div id="tab-details" hx-swap-oob="innerHTML">
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <h2 class="h6 text-secondary">The basics</h2>
+                <div class="leader" th:unless="${steam.developers.empty}">
+                    <span>Made by</span><span th:text="${#strings.listJoin(steam.developers, ', ')}">Studio</span>
+                </div>
+                <div class="leader" th:unless="${steam.publishers.empty or steam.publishers == steam.developers}">
+                    <span>Published by</span><span th:text="${#strings.listJoin(steam.publishers, ', ')}">Publisher</span>
+                </div>
+                <div class="leader" th:unless="${steam.platforms.empty}">
+                    <span>Runs on</span><span th:text="${#strings.listJoin(steam.platforms, ', ')}">Windows</span>
+                </div>
+                <div class="leader" th:if="${steam.accountNotice != null}">
+                    <span>Other account</span><span th:text="${steam.accountNotice}">EA Account</span>
+                </div>
+                <div class="leader" th:if="${steam.launcher != null}">
+                    <span>Launcher</span><span th:text="${#strings.capitalize(steam.launcher.replaceFirst('^the ', ''))}">EA app</span>
+                </div>
+                <div class="leader" th:if="${steam.drmNotice != null}">
+                    <span>DRM</span><span th:text="${steam.drmNotice}">Denuvo</span>
+                </div>
+                <div class="leader" th:if="${steam.ageRating != null}">
+                    <span>Age rating</span><span th:text="${steam.ageRating}">PEGI 16</span>
+                </div>
+                <div class="leader" th:if="${steam.achievements != null}">
+                    <span>Achievements</span><span th:text="${steam.achievements}">69</span>
+                </div>
+                <div class="leader" th:if="${steam.dlcCount > 0}">
+                    <span>Add-ons on Steam</span><span th:text="${steam.dlcCount}">15</span>
+                </div>
+                <div class="leader" th:if="${steam.dlcTotal != null}">
+                    <span th:title="|${steam.dlcTotal.priced} paid add-ons added up|">Every add-on</span>
+                    <span><th:block th:if="${steam.dlcTotal.onSale()}"><s class="text-secondary" th:text="${@fmt.money(steam.dlcTotal.regular)}">$400</s>
+                        <span th:text="${@fmt.money(steam.dlcTotal.today)}">$120</span></th:block>
+                        <span th:unless="${steam.dlcTotal.onSale()}" th:text="${@fmt.money(steam.dlcTotal.regular)}">$400</span></span>
+                </div>
+                <div class="leader">
+                    <span>Steam app ID</span><span th:text="${steam.appId}">582010</span>
+                </div>
+                <div class="leader" th:if="${steam.steamPrice != null}">
+                    <span>On Steam today</span>
+                    <span><span class="sale-tag" th:if="${steam.steamDiscount > 0}" th:text="|-${steam.steamDiscount}%|">-70%</span>
+                        <span th:text="${steam.steamPrice}">$8.99</span></span>
+                </div>
+                <div class="leader" th:if="${steam.metacritic != null}">
+                    <span>Metacritic</span>
+                    <a th:href="${steam.metacriticUrl}" target="_blank" rel="noopener" th:text="|${steam.metacritic} / 100|">85 / 100</a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <th:block th:unless="${steam.features.empty and steam.controllerSupport == null}">
+                    <h2 class="h6 text-secondary">How you play it</h2>
+                    <ul class="feature-chips mt-0 mb-3" aria-label="Features">
+                        <li th:each="f : ${steam.features}" th:text="${f}">Online Co-op</li>
+                        <li th:if="${steam.controllerSupport != null and !steam.features.contains(steam.controllerSupport)}"
+                            th:text="${steam.controllerSupport}">Full controller support</li>
+                    </ul>
+                </th:block>
+                <details class="fold" th:unless="${steam.languages.empty}">
+                    <summary th:with="audio=${steam.languages.?[fullAudio].size()}"
+                             th:text="${audio > 0} ? |${steam.languages.size()} languages, ${audio} with voice acting| : |${steam.languages.size()} languages|">Languages</summary>
+                    <ul class="lang-list">
+                        <li th:each="l : ${steam.languages}"><span th:text="${l.name}">English</span>
+                            <span class="badge text-bg-secondary" th:if="${l.fullAudio}">Voiced</span></li>
+                    </ul>
+                </details>
+                <details class="fold" th:if="${steam.contentNotes != null}">
+                    <summary>Content warnings</summary>
+                    <p class="small mb-0" th:text="${steam.contentNotes}">Violence</p>
+                </details>
+                <div class="d-flex flex-wrap gap-3 mt-3">
+                    <a class="more-link small" th:href="${steam.storeUrl()}" target="_blank" rel="noopener">
+                        See it on Steam <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+                    <a class="more-link small" th:if="${steam.website != null}" th:href="${steam.website}" target="_blank" rel="noopener nofollow">
+                        Official site <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+                </div>
+                <!--/* SteamDB has no public API and asks not to be scraped, so we link to it, like its browser extension does. */-->
+                <h2 class="h6 text-secondary mt-4">History on SteamDB</h2>
+                <div class="d-flex flex-wrap gap-3">
+                    <a class="more-link small" th:href="|https://steamdb.info/app/${steam.appId}/charts/|" target="_blank" rel="noopener">
+                        Player count history <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+                    <a class="more-link small" th:href="|https://steamdb.info/app/${steam.appId}/|" target="_blank" rel="noopener">
+                        Price history and sales <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+                    <a class="more-link small" th:href="|https://steamdb.info/app/${steam.appId}/patchnotes/|" target="_blank" rel="noopener">
+                        Update history <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#arrow}"/></svg></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--/* Requirements: minimum and recommended side by side, cleaned by SteamHtml */-->
+    <div id="tab-reqs" hx-swap-oob="innerHTML">
+        <div class="row g-4 steam-reqs" th:if="${steam.hasRequirements()}">
+            <div class="col-md-6" th:if="${steam.minimumHtml != null}" th:utext="${steam.minimumHtml}">Minimum</div>
+            <div class="col-md-6" th:if="${steam.recommendedHtml != null}" th:utext="${steam.recommendedHtml}">Recommended</div>
+        </div>
+        <p class="text-secondary" th:unless="${steam.hasRequirements()}">Steam doesn't list requirements for this one.</p>
+    </div>
+
+    <!--/* News: the developers' own posts, newest first */-->
+    <div id="tab-news" hx-swap-oob="innerHTML">
+        <ul class="news-list" th:unless="${steam.news.empty}">
+            <li th:each="n : ${steam.news}" th:classappend="${n.image == null} ? 'no-cover'">
+                <a class="news-cover" th:if="${n.image != null}" th:href="${n.url}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+                    <img th:src="${n.image}" alt="" loading="lazy" width="400" height="225"></a>
+                <div>
+                    <time th:datetime="${n.date}" th:text="${@fmt.date(n.date)}">Dec 1, 2026</time>
+                    <a class="news-title" th:href="${n.url}" target="_blank" rel="noopener" th:text="${n.title}">Title</a>
+                    <p th:text="${n.snippet}">Snippet</p>
+                </div>
+            </li>
+        </ul>
+        <p class="small mt-3 mb-0" th:unless="${steam.news.empty}">
+            <a th:href="|https://store.steampowered.com/news/app/${steam.appId}|" target="_blank" rel="noopener">All news on Steam</a></p>
+        <p class="text-secondary" th:if="${steam.news.empty}">No announcements from the developers lately.</p>
+    </div>
+</th:block>
+
+</th:block>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: shell(|Order #${order.id}|, 'orders', ~{::main})}">
+<body>
+<main>
+    <div class="admin-head">
+        <div>
+            <a class="back-link" th:href="@{/admin/orders}">← Orders</a>
+            <h1 th:text="|Order #${order.id}|">Order</h1>
+        </div>
+    </div>
+
+    <div class="order-desk">
+        <!--/* The order as the customer's receipt. Prices are what they paid, whatever the shop charges now. */-->
+        <div class="receipt">
+            <div class="receipt-head">
+                <strong th:text="|GameShop #${order.id}|">GameShop #1</strong>
+                <span th:text="${@fmt.dateTime(order.createdAt)}">Dec 10, 2026</span>
+            </div>
+            <ul class="receipt-lines">
+                <li th:each="item : ${order.items}">
+                    <a class="receipt-name" th:href="@{/admin/products/{id}/edit(id=${item.product.id})}" th:text="${item.product.name}">Game</a>
+                    <span class="receipt-qty" th:text="${item.quantity > 1} ? |${item.quantity} × ${@fmt.money(item.unitPrice)}| : ''">2 × $9.99</span>
+                    <span class="receipt-amount" th:text="${@fmt.money(item.subtotal)}">$9.99</span>
+                </li>
+            </ul>
+            <div class="receipt-total">
+                <span>Total paid</span>
+                <strong th:text="${@fmt.money(order.totalAmount)}">$9.99</strong>
+            </div>
+            <p class="receipt-foot">Prices are what the customer paid. Later price changes don't touch this order.</p>
+        </div>
+
+        <aside class="panel order-customer">
+            <h2 class="h6 text-secondary mb-3">Customer</h2>
+            <div class="person">
+                <span th:replace="~{layout :: monogram(${order.account.username})}"></span>
+                <strong th:text="${order.account.username}">customer</strong>
+            </div>
+            <p class="small text-secondary mt-3 mb-0" th:text="|Customer since ${@fmt.dateTime(order.account.createdAt)}.|">Since 2026.</p>
+            <a class="more-link small mt-2" th:href="@{/u/{name}(name=${order.account.username})}">Profile and reviews
+                <svg th:replace="~{layout :: icon('arrow')}"></svg></a>
+            <a class="more-link small mt-3 d-inline-flex" th:href="@{/admin/accounts}">Accounts</a>
+        </aside>
+    </div>
+</main>
+</body>
+</html>

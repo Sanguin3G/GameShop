@@ -1,106 +1,32 @@
-# Maven
+# Build output
 target/
-.tools/
-.m2/
-pom.xml.tag
-pom.xml.releaseBackup
-pom.xml.versionsBackup
-pom.xml.next
-release.properties
-dependency-reduced-pom.xml
-buildNumber.properties
-.mvn/timing.properties
-.mvn/wrapper/maven-wrapper.jar
+HELP.md
 
-# Java
-*.class
-*.log
-*.ctxt
-.mtj.tmp/
-*.jar
-*.war
-*.nar
-*.ear
-*.zip
-*.tar.gz
-*.rar
-hs_err_pid*
-replay_pid*
-
-# Build directories
-build/
-dist/
-out/
-bin/
-
-# IDE - IntelliJ IDEA
+# IDE
 .idea/
 *.iml
 *.iws
 *.ipr
-*.ids
-*.orig
-classes/
-out/
-
-# IDE - Eclipse
+.vscode/
 .classpath
 .project
 .settings/
-.metadata/
-.recommenders/
+.factorypath
+.sts4-cache/
 
-# IDE - NetBeans
-nbproject/
-nbbuild/
-nbdist/
-nb-configuration.xml
-.nb-gradle/
-
-# IDE - VS Code
-.vscode/
-.code-workspace
-
-# OS specific
+# OS
 .DS_Store
 Thumbs.db
-ehthumbs.db
 Desktop.ini
 
-# Database
-*.sqlite
-*.db
-
-# Logs
-logs/
+# Logs and local config
 *.log
-
-# Temporary files
-temp/
-tmp/
-*.tmp
-*.bak
-*.swp
-*~
-
-# Local configuration
-*.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Docker
-.docker/
+logs/
+.env
+.env.*
+!.env.example
 docker-compose.override.yml
+compose.override.yaml
 
-# NPM/Yarn
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-package-lock.json
-yarn.lock
-
-# Qodo
-.qodo
+# Local AI tool / IDE integration config
+.codex/

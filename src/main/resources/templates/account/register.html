@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Join')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="surface">
+                <h1 class="h2 mb-3">Create an account</h1>
+
+                <!--/* th:object + *{field}: Thymeleaf binds the inputs to the form record and shows the
+                       Bean Validation messages next to each field. */-->
+                <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label" for="username">Username</label>
+                        <input class="form-control" id="username" th:field="*{username}" autocomplete="username"
+                               th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{username}">Error</div>
+                        <div class="form-text">4–20 characters: letters, digits and . _ @ -</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Password</label>
+                        <input class="form-control" id="password" type="password" th:field="*{password}"
+                               autocomplete="new-password"
+                               th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{password}">Error</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="confirmPassword">Confirm password</label>
+                        <input class="form-control" id="confirmPassword" type="password" th:field="*{confirmPassword}"
+                               autocomplete="new-password"
+                               th:classappend="${#fields.hasErrors('confirmPassword') or #fields.hasErrors('passwordConfirmed')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{confirmPassword}">Error</div>
+                        <div class="invalid-feedback" th:errors="*{passwordConfirmed}">Error</div>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Create account</button>
+                </form>
+                <p class="mt-3 mb-0 text-secondary">Already have one? <a th:href="@{/login}">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

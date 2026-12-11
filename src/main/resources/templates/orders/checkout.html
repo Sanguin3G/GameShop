@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Checkout')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell container py-5">
+    <div class="section-heading">
+        <h1>Review your order</h1>
+        <p>Signed in as <strong sec:authentication="name">user</strong>. Stock is checked again when you place the order.</p>
+    </div>
+
+    <div class="checkout-desk">
+        <div th:replace="~{layout :: receipt(${view})}"></div>
+        <ul class="list-unstyled small text-danger mt-3 mb-0" th:if="${view.hasStockProblem()}">
+            <li th:each="line : ${view.lines}" th:if="${line.exceedsStock()}"
+                th:text="|${line.product.name}: only ${line.product.stock} left.|">Stock warning</li>
+        </ul>
+        <form th:action="@{/checkout}" method="post" class="mt-4">
+            <button class="btn btn-buy btn-lg w-100" type="submit" th:disabled="${view.hasStockProblem()}"><svg th:replace="~{layout :: icon('check')}"></svg> Place order</button>
+        </form>
+        <a class="btn btn-link w-100 mt-1" th:href="@{/cart}">Back to cart</a>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

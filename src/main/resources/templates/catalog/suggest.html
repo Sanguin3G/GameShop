@@ -1,0 +1,25 @@
+<!--/* Live results for the header search (CatalogController#suggest): games first, then add-ons. */-->
+<th:block xmlns:th="http://www.thymeleaf.org">
+    <div class="suggest-panel" th:if="${q.length() >= 2}">
+        <ul class="suggest-list" th:unless="${results.empty}">
+            <li th:each="p : ${results.games}">
+                <a th:href="@{/games/{id}(id=${p.id})}">
+                    <span class="suggest-thumb">
+                        <img th:src="${p.imageUrl}" alt="" loading="lazy">
+                        <span class="addon-flag" th:if="${p.addOn}">Add-on</span>
+                    </span>
+                    <span class="suggest-name">
+                        <strong th:text="${p.name}">Game</strong>
+                        <small th:text="${p.addOn} ? |For ${p.baseGame.name}| : ${p.category.name}">Action</small>
+                    </span>
+                    <span class="suggest-price" th:text="${@fmt.money(p.price)}">$9.99</span>
+                </a>
+            </li>
+        </ul>
+        <a class="suggest-all" th:unless="${results.empty}" th:href="@{/(q=${q})}"
+           th:text="${results.hasMore()} ? |See all ${results.total} results| : |Search the catalog for “${q}”|">See all</a>
+        <p class="suggest-none" th:if="${results.empty}">
+            <span th:text="|Nothing called “${q}” on our shelves.|">Nothing found.</span>
+            Try part of the name, or <a th:href="@{/discover}">dig through the crate</a>.</p>
+    </div>
+</th:block>

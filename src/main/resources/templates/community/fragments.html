@@ -1,0 +1,64 @@
+<!--/* Pieces shared by the game page's Reviews tab and profiles. */-->
+<th:block xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<!--/* One review. showGame: on a profile the game is named; on its own game page it isn't. */-->
+<article th:fragment="review(r, showGame)" class="review-card" th:classappend="${r.recommended} ? 'up' : 'down'"
+         th:id="|review-${r.id}|">
+    <header class="review-head">
+        <a class="person" th:href="@{/u/{name}(name=${r.author})}" th:unless="${showGame}">
+            <span th:replace="~{layout :: monogram(${r.author})}"></span>
+            <span class="person-text"><strong th:text="${r.author}">maya.chen</strong>
+                <small th:text="${r.authorGames == 1} ? 'Owns 1 game here' : |Owns ${r.authorGames} games here|">Owns 10 games here</small></span>
+        </a>
+        <a class="review-game" th:href="@{/games/{id}(id=${r.productId})}" th:if="${showGame}">
+            <img th:src="${r.productImage}" alt="" loading="lazy" width="120" height="56">
+            <strong th:text="${r.productName}">Hades</strong>
+        </a>
+        <span class="verdict-tag">
+            <svg th:replace="~{layout :: icon(${r.recommended} ? 'thumb-up' : 'thumb-down')}"></svg>
+            <span th:text="${r.recommended} ? 'Recommends' : 'Doesn\'t recommend'">Recommends</span>
+        </span>
+    </header>
+    <p class="review-body" th:text="${r.body}">Review text</p>
+    <footer class="review-foot">
+        <time th:datetime="${r.createdAt}" th:text="${@fmt.ago(r.createdAt)}">Dec 1, 2026</time>
+        <span th:if="${r.edited}">(edited)</span>
+        <th:block th:replace="~{community/fragments :: helpful(${r.id}, ${r.helpful}, ${r.helpfulToViewer}, ${r.mine})}"></th:block>
+    </footer>
+</article>
+
+<!--/* The helpful button, swapped in place by HTMX after a vote. Guests and the author see the count only. */-->
+<th:block th:fragment="helpful(id, count, voted, mine)">
+    <form class="helpful" th:action="@{/reviews/{id}/helpful(id=${id})}" method="post"
+          th:attr="hx-post=@{/reviews/{id}/helpful(id=${id})}" hx-swap="outerHTML"
+          sec:authorize="isAuthenticated()" th:unless="${mine}">
+        <button class="btn btn-quiet btn-sm" type="submit" th:classappend="${voted} ? 'is-on'"
+                th:aria-pressed="${voted}" th:title="${voted} ? 'You found this helpful. Press again to take it back.' : 'Mark as helpful'">
+            <svg th:replace="~{layout :: icon('heart')}"></svg>
+            Helpful<th:block th:if="${count > 0}"> <span class="helpful-count" th:text="${count}">3</span></th:block>
+        </button>
+    </form>
+    <span class="helpful-static" th:if="${count > 0 and (mine or #authorization.expression('isAnonymous()'))}">
+        <svg th:replace="~{layout :: icon('heart')}"></svg>
+        <th:block th:text="${count == 1} ? '1 person found this helpful' : |${count} people found this helpful|">3 people found this helpful</th:block>
+    </span>
+</th:block>
+
+    <!--/* The review form, for a new review and for editing one. */-->
+    <form th:fragment="reviewForm(productId, recommended, body, label)" class="review-form" th:action="@{/reviews}" method="post">
+        <input type="hidden" name="productId" th:value="${productId}">
+        <fieldset class="verdict-pick">
+            <legend class="visually-hidden">Do you recommend it?</legend>
+            <input class="btn-check" type="radio" name="recommended" id="rec-yes" value="true" th:checked="${recommended == true}">
+            <label class="btn verdict-yes" for="rec-yes"><svg th:replace="~{layout :: icon('thumb-up')}"></svg> Recommend</label>
+            <input class="btn-check" type="radio" name="recommended" id="rec-no" value="false" th:checked="${recommended == false}">
+            <label class="btn verdict-no" for="rec-no"><svg th:replace="~{layout :: icon('thumb-down')}"></svg> Don't recommend</label>
+        </fieldset>
+        <label class="form-label" for="review-body">Why? Other players read this before they buy.</label>
+        <textarea class="form-control" id="review-body" name="body" rows="4" maxlength="2000" minlength="10" required
+                  placeholder="What it's like to play, who it's for, anything to know first." th:text="${body}"></textarea>
+        <button class="btn btn-primary mt-2" type="submit" th:text="${label}">Post review</button>
+    </form>
+
+
+</th:block>

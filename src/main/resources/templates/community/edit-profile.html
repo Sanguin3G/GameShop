@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Edit profile')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell container py-5">
+    <a class="back-link" th:href="@{/u/{name}(name=${#authentication.name})}">
+← Your profile</a>
+    <div class="section-heading">
+        <h1>Edit profile</h1>
+        <p>What other players see at <a th:href="@{/u/{name}(name=${#authentication.name})}" th:text="|/u/${#authentication.name}|">/u/maya.chen</a>.</p>
+    </div>
+
+    <form class="profile-editor" th:action="@{/account/profile}" th:object="${form}" method="post">
+        <fieldset class="panel editor-section">
+            <legend>About you</legend>
+            <label class="form-label" for="bio">Bio</label>
+            <textarea class="form-control" id="bio" th:field="*{bio}" rows="3" maxlength="280"
+                      placeholder="What you play, who you play with."
+                      th:classappend="${#fields.hasErrors('bio')} ? 'is-invalid'"></textarea>
+            <div class="invalid-feedback" th:errors="*{bio}">Error</div>
+            <div class="form-text">Up to 280 characters.</div>
+        </fieldset>
+
+        <fieldset class="panel editor-section">
+            <legend>Favourites</legend>
+            <p class="form-text mt-0">Pick up to four games you bought here. They show first on your profile.</p>
+            <div class="invalid-feedback d-block" th:errors="*{showcase}">Error</div>
+            <ul class="showcase-pick" th:unless="${owned.empty}" data-pick-max="4">
+                <li th:each="g : ${owned}">
+                    <input class="btn-check" type="checkbox" name="showcase" th:id="|pick-${g.productId}|"
+                           th:value="${g.productId}" th:checked="${form.showcaseOrEmpty().contains(g.productId)}">
+                    <label th:for="|pick-${g.productId}|">
+                        <img th:src="${g.imageUrl}" alt="" loading="lazy" width="230" height="107">
+                        <span th:text="${g.name}">Hades</span>
+                        <svg th:replace="~{layout :: icon('star')}"></svg>
+                    </label>
+                </li>
+            </ul>
+            <p class="text-secondary" th:if="${owned.empty}">Games you buy here show up to pick from.</p>
+        </fieldset>
+
+        <fieldset class="panel editor-section">
+            <legend>Privacy</legend>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="showLibrary" th:field="*{showLibrary}">
+                <label class="form-check-label" for="showLibrary">Show the games I bought and my purchases to others</label>
+            </div>
+            <p class="form-text mb-0">Your reviews and favourites are always public. Order totals are never shown.</p>
+        </fieldset>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><svg th:replace="~{layout :: icon('check')}"></svg> Save profile</button>
+            <a class="btn btn-quiet" th:href="@{/u/{name}(name=${#authentication.name})}">Cancel</a>
+        </div>
+    </form>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

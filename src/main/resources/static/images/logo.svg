@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GameShop">
+  <!-- A game cartridge with a price sticker: the shop's mark. -->
+  <path d="M14 6h30l8 8v40a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="#1E6B52"/>
+  <rect x="17" y="13" width="26" height="20" rx="3" fill="#FBF6EF"/>
+  <path d="M22 28l5-9 4 6 3-4 5 7z" fill="#1E6B52"/>
+  <path d="M18 50h4v-6h-4zm7 0h4v-6h-4zm7 0h4v-6h-4zm7 0h4v-6h-4z" fill="#FBF6EF" opacity=".55"/>
+  <g transform="rotate(-12 48 15)">
+    <rect x="36" y="7" width="24" height="16" rx="4" fill="#FFC531"/>
+    <circle cx="40.5" cy="15" r="1.8" fill="#1E6B52"/>
+    <path d="M45 12.2h10M45 17.8h7" stroke="#2A2100" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

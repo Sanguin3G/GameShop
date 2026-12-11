@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${product.name})}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell">
+    <!--/* The top of the page is for deciding and buying. Everything else waits in the tabs below. */-->
+    <section class="detail-hero">
+        <div class="container">
+            <div class="row align-items-center g-4 g-lg-5">
+                <div class="col-lg-6">
+                    <div class="detail-cover">
+                        <img th:src="${product.imageUrl}" th:alt="|Cover art for ${product.name}|">
+                        <span class="sticker sticker-lg" th:text="${@fmt.money(product.price)}">$9.99</span>
+                    </div>
+                </div>
+                <div class="col-lg-6 detail-copy">
+                    <a class="addon-of" th:if="${product.addOn}" th:href="@{/games/{id}(id=${product.baseGame.id})}">
+                        <svg class="i" aria-hidden="true"><use th:href="@{/images/icons.svg#tag}"/></svg>
+                        <span th:text="|Add-on for ${product.baseGame.name}|">Add-on for Game</span></a>
+                    <h1 th:text="${product.name}">Game</h1>
+                    <div class="detail-facts">
+                        <a th:href="@{/(category=${product.category.id})}" th:text="${product.category.name}">Category</a>
+                        <span class="with-icon"><svg th:replace="~{layout :: icon('calendar')}"></svg><span th:text="${product.releaseDate == null} ? 'Release date not announced' : |Released ${@fmt.date(product.releaseDate)}|">Released</span></span>
+                        <span class="rating"><span class="star" aria-hidden="true">★</span> <span th:text="${product.rating}">4.5</span> / 5</span>
+                    </div>
+                    <p class="lead" th:text="${product.description}">Description</p>
+                    <!--/* Filled with live Steam numbers by the tab request below (out-of-band swap). */-->
+                    <div id="steam-strip" class="steam-strip" aria-live="polite"></div>
+                    <!--/* Things a buyer should know before paying: what the game ships that AI made (our
+                           admins copy the developer's disclosure), and from Steam, an outside account,
+                           launcher or DRM it needs (filled in by the Steam request below). */-->
+                    <ul class="catches" id="steam-catches" aria-label="Before you buy">
+                        <li class="catch" th:if="${product.aiContent != null}">
+                            <strong>Uses AI-generated content.</strong>
+                            <span th:text="${product.aiContent}">Disclosure</span>
+                        </li>
+                    </ul>
+                    <div class="mb-3"><span th:replace="~{layout :: stock(${product})}"></span></div>
+
+                    <!--/* Plain form post that HTMX upgrades: the message appears in #flash and the
+                           header badge updates, without leaving the page. */-->
+                    <form th:if="${product.inStock}" th:action="@{/cart/add}" method="post"
+                          hx-post="/cart/add" hx-target="#flash" hx-swap="innerHTML"
+                          class="d-flex gap-2 align-items-center">
+                        <input type="hidden" name="productId" th:value="${product.id}">
+                        <label class="visually-hidden" for="quantity">Quantity</label>
+                        <input id="quantity" name="quantity" class="form-control" type="number" min="1"
+                               th:max="${maxQuantity}" value="1" style="max-width: 90px">
+                        <button class="btn btn-buy btn-lg" type="submit"><svg th:replace="~{layout :: icon('bag')}"></svg> Add to cart</button>
+                    </form>
+                    <p th:unless="${product.inStock}" class="text-secondary mb-0">
+                        Sold out for now. We restock popular games every few weeks.
+                    </p>
+                    <p class="text-secondary mt-2 mb-0" th:if="${inCart > 0}">
+                        <span th:text="|${inCart} already in|">In</span> <a th:href="@{/cart}">your cart</a>.
+                    </p>
+                    <p class="text-secondary small mt-2 mb-0" th:if="${product.addOn}">
+                        You need <a th:href="@{/games/{id}(id=${product.baseGame.id})}" th:text="${product.baseGame.name}">the game</a> to play this.
+                    </p>
+                    <button class="more-link small mt-3 btn btn-link p-0" type="button" th:unless="${addOns.empty}"
+                            data-show-tab="#tab-addons-btn"
+                            th:text="|${addOns.size()} add-on${addOns.size() == 1 ? '' : 's'} for this game|">3 add-ons</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!--/* Tabs: each kind of content in the form that fits it. Steam tabs are filled by one request
+           after the page loads (CatalogController#steamPanel). */-->
+    <section class="container game-tabs" th:with="onSteam=${product.steamAppId != null}">
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-overview-btn" data-bs-toggle="tab" data-bs-target="#tab-overview"
+                        type="button" role="tab" aria-controls="tab-overview" aria-selected="true"><svg th:replace="~{layout :: icon('play')}"></svg> Overview</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-reviews-btn" data-bs-toggle="tab" data-bs-target="#tab-reviews"
+                        type="button" role="tab" aria-controls="tab-reviews" aria-selected="false">
+                    <svg th:replace="~{layout :: icon('chat')}"></svg> Reviews <span class="tab-count" th:if="${reviews.count > 0}" th:text="${reviews.count}">5</span></button>
+            </li>
+            <li class="nav-item" role="presentation" th:unless="${addOns.empty}">
+                <button class="nav-link" id="tab-addons-btn" data-bs-toggle="tab" data-bs-target="#tab-addons"
+                        type="button" role="tab" aria-controls="tab-addons" aria-selected="false">
+                    <svg th:replace="~{layout :: icon('plus')}"></svg> Add-ons <span class="tab-count" th:text="${addOns.size()}">3</span></button>
+            </li>
+            <th:block th:if="${onSteam}">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-details-btn" data-bs-toggle="tab" data-bs-target="#tab-details"
+                            type="button" role="tab" aria-controls="tab-details" aria-selected="false"><svg th:replace="~{layout :: icon('info')}"></svg> Details</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-reqs-btn" data-bs-toggle="tab" data-bs-target="#tab-reqs"
+                            type="button" role="tab" aria-controls="tab-reqs" aria-selected="false"><svg th:replace="~{layout :: icon('monitor')}"></svg> System requirements</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-news-btn" data-bs-toggle="tab" data-bs-target="#tab-news"
+                            type="button" role="tab" aria-controls="tab-news" aria-selected="false"><svg th:replace="~{layout :: icon('clock')}"></svg> News</button>
+                </li>
+            </th:block>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="tab-overview" role="tabpanel" aria-labelledby="tab-overview-btn">
+                <p class="text-secondary" th:if="${onSteam}">Loading the trailer and screenshots from Steam...</p>
+                <p th:unless="${onSteam}" th:text="${product.description}">Description</p>
+            </div>
+
+            <!--/* Reviews from people who bought the game here. They render with the page: they're ours, not Steam's. */-->
+            <div class="tab-pane fade" id="tab-reviews" role="tabpanel" aria-labelledby="tab-reviews-btn">
+                <div class="reviews-top">
+                    <div class="shop-verdict" th:if="${reviews.count > 0}">
+                        <strong th:text="|${reviews.recommendPercent}%|">80%</strong>
+                        <span th:text="${reviews.count == 1} ? 'of the 1 player who reviewed it here recommends it'
+                              : |of the ${reviews.count} players who reviewed it here recommend it|">of 5 players recommend it</span>
+                    </div>
+                    <p class="text-secondary mb-0" th:if="${reviews.count == 0}">No reviews from players here yet.</p>
+
+                    <!--/* What the viewer can do depends on whether they bought it here. */-->
+                    <p class="review-note" th:if="${reviews.status.name() == 'GUEST'}">
+                        <svg th:replace="~{layout :: icon('chat')}"></svg>
+                        <span>Bought it here? <a th:href="@{/login}">Sign in</a> to review it.</span></p>
+                    <p class="review-note" th:if="${reviews.status.name() == 'NOT_BOUGHT'}">
+                        <svg th:replace="~{layout :: icon('info')}"></svg>
+                        <span>Only people who bought this game here can review it, so every review comes from an owner.</span></p>
+                </div>
+
+                <div class="alert alert-danger" role="alert" th:if="${reviewError}" th:text="${reviewError}">Error</div>
+
+                <th:block th:if="${reviews.mine != null}">
+                    <h2 class="h6 text-secondary">Your review</h2>
+                    <article th:replace="~{community/fragments :: review(${reviews.mine}, false)}"></article>
+                    <div class="d-flex flex-wrap gap-2 mt-2 mb-4">
+                        <details class="review-edit" th:open="${reviewError != null}">
+                            <summary class="btn btn-quiet btn-sm"><svg th:replace="~{layout :: icon('pencil')}"></svg> Edit your review</summary>
+                            <th:block th:replace="~{community/fragments :: reviewForm(${product.id}, ${reviews.mine.recommended}, ${reviewForm.body != '' ? reviewForm.body : reviews.mine.body}, 'Save changes')}"></th:block>
+                        </details>
+                        <form th:action="@{/reviews/{id}/delete(id=${reviews.mine.id})}" method="post"
+                              onsubmit="return confirm('Delete your review? This can\'t be undone.')">
+                            <button class="btn btn-quiet btn-sm danger" type="submit"><svg th:replace="~{layout :: icon('trash')}"></svg> Delete</button>
+                        </form>
+                    </div>
+                </th:block>
+
+                <th:block th:if="${reviews.status.name() == 'CAN_WRITE'}">
+                    <h2 class="h6 text-secondary">You bought this here. What did you think?</h2>
+                    <th:block th:replace="~{community/fragments :: reviewForm(${product.id}, ${reviewForm.recommended}, ${reviewForm.body}, 'Post review')}"></th:block>
+                </th:block>
+
+                <ol class="review-list" th:unless="${reviews.others.empty}">
+                    <li th:each="r : ${reviews.others}">
+                        <article th:replace="~{community/fragments :: review(${r}, false)}"></article>
+                        <form class="admin-remove" sec:authorize="hasRole('ADMIN')"
+                              th:action="@{/reviews/{id}/delete(id=${r.id})}" method="post"
+                              onsubmit="return confirm('Remove this review for everyone?')">
+                            <button class="btn btn-quiet btn-sm danger" type="submit"><svg th:replace="~{layout :: icon('trash')}"></svg> Remove (admin)</button>
+                        </form>
+                    </li>
+                </ol>
+            </div>
+
+            <!--/* Add-ons are ours (stock, price, cart), so they render with the page, not from Steam. */-->
+            <div class="tab-pane fade" id="tab-addons" role="tabpanel" aria-labelledby="tab-addons-btn" th:unless="${addOns.empty}">
+                <ul class="addon-list">
+                    <li th:each="a : ${addOns}">
+                        <a class="addon-cover" th:href="@{/games/{id}(id=${a.id})}"><img th:src="${a.imageUrl}" alt="" loading="lazy" width="184" height="86"></a>
+                        <div class="addon-text">
+                            <a class="fw-bold" th:href="@{/games/{id}(id=${a.id})}" th:text="${a.name}">Add-on</a>
+                            <p class="small text-secondary mb-0" th:text="${a.description}">Description</p>
+                        </div>
+                        <div class="addon-buy">
+                            <span class="addon-price" th:text="${@fmt.money(a.price)}">$9.99</span>
+                            <form th:if="${a.inStock}" th:action="@{/cart/add}" method="post"
+                                  hx-post="/cart/add" hx-target="#flash" hx-swap="innerHTML">
+                                <input type="hidden" name="productId" th:value="${a.id}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button class="btn btn-buy btn-sm" type="submit"><svg th:replace="~{layout :: icon('bag')}"></svg> <span th:text="${a.free} ? 'Get it' : 'Add to cart'">Add to cart</span></button>
+                            </form>
+                            <!--/* th:replace runs before th:unless, so the condition needs its own block. */-->
+                            <th:block th:unless="${a.inStock}"><span th:replace="~{layout :: stock(${a})}"></span></th:block>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <th:block th:if="${onSteam}">
+                <div class="tab-pane fade" id="tab-details" role="tabpanel" aria-labelledby="tab-details-btn">
+                    <p class="text-secondary">Loading from Steam...</p>
+                </div>
+                <div class="tab-pane fade" id="tab-reqs" role="tabpanel" aria-labelledby="tab-reqs-btn">
+                    <p class="text-secondary">Loading from Steam...</p>
+                </div>
+                <div class="tab-pane fade" id="tab-news" role="tabpanel" aria-labelledby="tab-news-btn">
+                    <p class="text-secondary">Loading from Steam...</p>
+                </div>
+                <div th:attr="hx-get=@{/games/{id}/steam(id=${product.id})}" hx-trigger="load" hx-swap="none"></div>
+            </th:block>
+        </div>
+    </section>
+
+    <section class="container py-4" th:unless="${related.empty}">
+        <div class="section-heading">
+            <h2 th:if="${product.addOn}" th:text="|More for ${product.baseGame.name}|">More add-ons</h2>
+            <h2 th:unless="${product.addOn}" th:text="|More ${product.category.name.toLowerCase()} games|">More games</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-sm-6 col-lg-3" th:each="p : ${related}">
+                <article th:replace="~{layout :: card(${p})}"></article>
+            </div>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

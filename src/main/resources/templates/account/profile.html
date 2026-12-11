@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Account')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell container py-5">
+    <div class="section-heading">
+        <h1 th:text="${account.username}">user</h1>
+        <p>
+            <span th:text="${account.admin} ? 'Administrator' : 'Customer'">Customer</span>
+            since <span th:text="${@fmt.date(account.createdAt.atZone(T(java.time.ZoneId).systemDefault()).toLocalDate())}">2026</span>
+        </p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="surface h-100">
+                <h2 class="h5">Orders</h2>
+                <p class="text-secondary">See what you bought and what you paid.</p>
+                <a class="btn btn-outline-primary" th:href="@{/orders}"><svg th:replace="~{layout :: icon('orders')}"></svg> My orders</a>
+                <h2 class="h5 mt-4">Profile</h2>
+                <p class="text-secondary">Your favourites, reviews and the games you bought, as others see them.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-primary" th:href="@{/u/{name}(name=${account.username})}"><svg th:replace="~{layout :: icon('user')}"></svg> View profile</a>
+                    <a class="btn btn-quiet" th:href="@{/account/profile}"><svg th:replace="~{layout :: icon('pencil')}"></svg> Edit</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="surface">
+                <h2 class="h5 mb-3">Change password</h2>
+                <form th:action="@{/account/password}" th:object="${passwordForm}" method="post" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label" for="currentPassword">Current password</label>
+                        <input class="form-control" id="currentPassword" type="password" th:field="*{currentPassword}"
+                               autocomplete="current-password"
+                               th:classappend="${#fields.hasErrors('currentPassword')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{currentPassword}">Error</div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="newPassword">New password</label>
+                            <input class="form-control" id="newPassword" type="password" th:field="*{newPassword}"
+                                   autocomplete="new-password"
+                                   th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{newPassword}">Error</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="confirmPassword">Confirm new password</label>
+                            <input class="form-control" id="confirmPassword" type="password" th:field="*{confirmPassword}"
+                                   autocomplete="new-password"
+                                   th:classappend="${#fields.hasErrors('passwordConfirmed')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{passwordConfirmed}">Error</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Change password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

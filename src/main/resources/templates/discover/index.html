@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Discover')}"></head>
+<body>
+<th:block th:replace="~{layout :: header}"></th:block>
+
+<main id="main" class="page-shell discover-page">
+    <section class="container discover-head">
+        <h1>Dig through the crate</h1>
+        <p class="tagline">Twelve games picked for you, each with the reason it's here.</p>
+    </section>
+
+    <!--/* The board is what every button swaps (DiscoverController returns just this fragment). */-->
+    <div class="container" id="board" th:fragment="board">
+        <div class="discover-grid">
+
+            <section class="crate-area" aria-label="Your crate" aria-live="polite">
+                <th:block th:if="${crate.top() != null and crate.dug < crate.size()}" th:with="pick=${crate.top()}, g=${pick.game}">
+                    <div class="crate" th:classappend="${moved != null} ? 'just-moved'">
+                        <!--/* The next two games peek out behind the top one, like sleeves in a record crate. */-->
+                        <div class="sleeve sleeve-behind" th:each="b, it : ${crate.behind()}"
+                             th:classappend="|depth-${it.count}|" aria-hidden="true">
+                            <img th:src="${b.game.imageUrl}" alt="" loading="lazy">
+                        </div>
+
+                        <article class="sleeve sleeve-top">
+                            <a class="sleeve-cover" th:href="@{/games/{id}(id=${g.id})}">
+                                <img th:src="${g.imageUrl}" th:alt="|Cover art for ${g.name}|">
+                            </a>
+                            <span th:replace="~{layout :: sticker(${g.price})}"></span>
+                            <div class="sleeve-body">
+                                <h2><a th:href="@{/games/{id}(id=${g.id})}" th:text="${g.name}">Game</a></h2>
+                                <div class="detail-facts">
+                                    <span th:text="${g.category.name}">Category</span>
+                                    <span th:text="${g.releaseDate == null} ? 'TBA' : ${g.releaseDate.year}">2020</span>
+                                    <span class="rating"><span class="star" aria-hidden="true">★</span> <span th:text="${g.rating}">4.5</span></span>
+                                </div>
+                                <p class="sleeve-blurb" th:text="${g.description}">Description</p>
+                            </div>
+                        </article>
+
+                        <!--/* The shelf talker: why this game is here, in plain words, from real orders and shelves. */-->
+                        <aside class="shelf-talker" th:switch="${pick.reason.name()}">
+                            <p th:case="'BOUGHT_TOGETHER'"><strong th:text="${pick.buyers}">4</strong> players who own
+                                <a th:href="@{/games/{id}(id=${pick.because.id})}" th:text="${pick.because.name}">Game</a>
+                                picked this up too.</p>
+                            <p th:case="'SAME_SHELF'">From the <span th:text="${g.category.name}">Co-op</span> shelf, where
+                                <a th:href="@{/games/{id}(id=${pick.because.id})}" th:text="${pick.because.name}">Game</a> lives.</p>
+                            <p th:case="'STAFF_PICK'">We're playing this one at the shop right now.</p>
+                            <p th:case="*" th:text="${pick.buyers > 0} ? |One of our best sellers: ${pick.buyers} copies so far.| : |Our players rate it ${g.rating} out of 5.|">Best seller</p>
+                            <span class="talker-sign">why it's in your crate</span>
+                        </aside>
+                    </div>
+
+                    <div class="crate-actions">
+                        <form th:action="@{/discover/{id}/pass(id=${g.id})}" method="post"
+                              th:attr="hx-post=@{/discover/{id}/pass(id=${g.id})}" hx-target="#board" hx-swap="outerHTML">
+                            <button class="btn btn-pass" type="submit" data-key="ArrowLeft">
+                                Pass <kbd aria-hidden="true">←</kbd></button>
+                        </form>
+                        <form th:action="@{/discover/{id}/like(id=${g.id}, fromCrate=true)}" method="post"
+                              th:attr="hx-post=@{/discover/{id}/like(id=${g.id}, fromCrate=true)}" hx-target="#board" hx-swap="outerHTML">
+                            <button class="btn btn-into" type="submit" data-key="ArrowRight">
+                                Into it <kbd aria-hidden="true">→</kbd></button>
+                        </form>
+                        <form th:if="${g.inStock}" th:action="@{/cart/add}" method="post"
+                              hx-post="/cart/add" hx-target="#flash" hx-swap="innerHTML">
+                            <input type="hidden" name="productId" th:value="${g.id}">
+                            <input type="hidden" name="quantity" value="1">
+                            <button class="btn btn-buy" type="submit"><svg th:replace="~{layout :: icon('bag')}"></svg> <span th:text="${g.free} ? 'Get it' : 'Add to cart'">Add to cart</span></button>
+                        </form>
+                    </div>
+
+                    <!--/* Progress through the crate: one notch per game. */-->
+                    <div class="crate-count">
+                        <ol class="notches" aria-hidden="true">
+                            <li th:each="i : ${#numbers.sequence(1, crate.size())}" th:classappend="${i <= crate.dug} ? 'done' : (${i == crate.dug + 1} ? 'now')"></li>
+                        </ol>
+                        <span th:text="|${crate.dug + 1} of ${crate.size()}|">1 of 12</span>
+                    </div>
+                </th:block>
+
+                <div class="crate-empty" th:unless="${crate.top() != null and crate.dug < crate.size()}">
+                    <h2>That's the whole crate.</h2>
+                    <p th:if="${crate.top() != null}">Every "Into it" sharpened the next picks. There's a fresh crate when you want one.</p>
+                    <p th:if="${crate.top() == null}">You've seen every game we stock. Passed ones come back in a new crate.</p>
+                    <div class="d-flex flex-wrap gap-2 justify-content-center">
+                        <form th:action="@{/discover/new-crate}" method="post"
+                              th:attr="hx-post=@{/discover/new-crate}" hx-target="#board" hx-swap="outerHTML">
+                            <button class="btn btn-into" type="submit">Dig another crate</button>
+                        </form>
+                        <a class="btn btn-pass" th:href="@{/}">Browse the shelf</a>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="taste" aria-labelledby="taste-title">
+                <h2 id="taste-title">Your taste</h2>
+                <p class="taste-how">Picks start from what other players bought alongside these, then the shelves they sit on.</p>
+
+                <ul class="taste-list" th:unless="${crate.owned.empty and crate.liked.empty}">
+                    <li th:each="p : ${crate.owned}">
+                        <img th:src="${p.imageUrl}" alt="" loading="lazy">
+                        <span th:text="${p.name}">Game</span>
+                        <span class="taste-tag">bought</span>
+                    </li>
+                    <li th:each="p : ${crate.liked}" th:unless="${crate.owned.contains(p)}">
+                        <img th:src="${p.imageUrl}" alt="" loading="lazy">
+                        <span th:text="${p.name}">Game</span>
+                        <form th:action="@{/discover/{id}/forget(id=${p.id})}" method="post"
+                              th:attr="hx-post=@{/discover/{id}/forget(id=${p.id})}" hx-target="#board" hx-swap="outerHTML">
+                            <button class="taste-remove" type="submit" th:aria-label="|Remove ${p.name} from your taste|">×</button>
+                        </form>
+                    </li>
+                </ul>
+
+                <th:block th:unless="${crate.starters.empty}">
+                    <p class="taste-empty">Nothing yet. Tap a few you've loved and the crate will follow:</p>
+                    <div class="starters">
+                        <form th:each="p : ${crate.starters}" th:action="@{/discover/{id}/like(id=${p.id})}" method="post"
+                              th:attr="hx-post=@{/discover/{id}/like(id=${p.id})}" hx-target="#board" hx-swap="outerHTML">
+                            <button type="submit" class="starter" th:title="${p.name}">
+                                <img th:src="${p.imageUrl}" alt="" loading="lazy">
+                                <span th:text="${p.name}">Game</span>
+                            </button>
+                        </form>
+                    </div>
+                </th:block>
+                <p class="taste-signin small" th:if="${#authorization.expression('isAnonymous()')}">
+                    <a th:href="@{/login}">Sign in</a> and the games you've bought here count too.</p>
+            </aside>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>
